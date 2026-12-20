@@ -47,7 +47,7 @@ def find_main(argv) -> int:
     import argparse
     import json
 
-    ap = argparse.ArgumentParser(prog="darkfinity find")
+    ap = argparse.ArgumentParser(prog="darkfiniyn find")
     ap.add_argument("path", nargs="?", default=".")
     ap.add_argument("--min-score", type=float, default=0.5)
     ap.add_argument("--json", action="store_true")

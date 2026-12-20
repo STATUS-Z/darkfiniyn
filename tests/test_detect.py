@@ -1,11 +1,11 @@
-"""Tests for darkfinity detection and gate reading."""
+"""Tests for darkfiniyn detection and gate reading."""
 
 import json
 from pathlib import Path
 
-from darkfinity.detect import classify, detect
-from darkfinity.discover import count_chains, discover, enumerate_chains
-from darkfinity.gate import accounting
+from darkfiniyn.detect import classify, detect
+from darkfiniyn.discover import count_chains, discover, enumerate_chains
+from darkfiniyn.gate import accounting
 
 
 def test_classify_thresholds():
@@ -102,7 +102,7 @@ def test_discover_is_deterministic():
 
 
 def test_cli_detect_runs(tmp_path, capsys):
-    from darkfinity.cli import main
+    from darkfiniyn.cli import main
 
     (tmp_path / "spec").mkdir()
     (tmp_path / "spec" / "registry.yaml").write_text("version: 2\n")
@@ -113,7 +113,7 @@ def test_cli_detect_runs(tmp_path, capsys):
 
 
 def test_cli_unknown_command(capsys):
-    from darkfinity.cli import main
+    from darkfiniyn.cli import main
 
     rc = main(["bogus"])
     assert rc == 2
@@ -145,18 +145,18 @@ def test_mcp_server_builds_with_tools():
     """The MCP server must build and register its tools on mcp 1.x or 2.x."""
     import asyncio
 
-    from darkfinity.mcp_server import build
+    from darkfiniyn.mcp_server import build
 
     mcp = build()
     names = [t.name for t in asyncio.run(mcp.list_tools())]
-    assert "darkfinity_detect" in names
-    assert "darkfinity_gate" in names
-    assert "darkfinity_jacobian_status" in names
+    assert "darkfiniyn_detect" in names
+    assert "darkfiniyn_gate" in names
+    assert "darkfiniyn_jacobian_status" in names
 
 
 def test_jacobian_bridge_reports_state():
     """The bridge must report honestly whether the vendor imports."""
-    from darkfinity import jacobian_bridge
+    from darkfiniyn import jacobian_bridge
 
     st = jacobian_bridge.status()
     assert st["vendored"] is True

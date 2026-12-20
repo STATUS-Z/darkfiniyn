@@ -59,7 +59,7 @@ def accounting(gate: dict) -> dict:
 def gate_main(argv) -> int:
     import argparse
 
-    ap = argparse.ArgumentParser(prog="darkfinity gate")
+    ap = argparse.ArgumentParser(prog="darkfiniyn gate")
     ap.add_argument("repo", nargs="?", default=".")
     ap.add_argument("--claim", default=None, help="print a single row by id")
     ap.add_argument("--json", action="store_true")

@@ -105,7 +105,7 @@ def detect(root) -> dict:
 def detect_main(argv) -> int:
     import argparse
 
-    ap = argparse.ArgumentParser(prog="darkfinity detect")
+    ap = argparse.ArgumentParser(prog="darkfiniyn detect")
     ap.add_argument("path", nargs="?", default=".")
     ap.add_argument("--json", action="store_true")
     args = ap.parse_args(argv)

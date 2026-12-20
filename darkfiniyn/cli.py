@@ -1,8 +1,8 @@
-"""Command line interface for darkfinity."""
+"""Command line interface for darkfiniyn."""
 
 import sys
 
-USAGE = """usage: darkfinity <command> [options]
+USAGE = """usage: darkfiniyn <command> [options]
 
 commands:
   detect <repo>     classify a repository as a Darkfini-math object

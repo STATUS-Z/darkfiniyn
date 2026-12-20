@@ -57,7 +57,7 @@ def discover(n: int, limit: int = 20) -> dict:
 def discover_main(argv) -> int:
     import argparse
 
-    ap = argparse.ArgumentParser(prog="darkfinity discover")
+    ap = argparse.ArgumentParser(prog="darkfiniyn discover")
     ap.add_argument("--max-length", type=int, default=2)
     ap.add_argument("--limit", type=int, default=20)
     ap.add_argument("--json", action="store_true")

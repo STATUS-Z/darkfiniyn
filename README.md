@@ -1,10 +1,10 @@
-# darkfinity
+# darkfiniyn
 
 Federated Darkfini tooling stacked on [Jacobian](https://github.com/morluto/jacobian).
 
 ## What it does
 
-`darkfinity` classifies repositories as Darkfini-math objects and reads their
+`darkfiniyn` classifies repositories as Darkfini-math objects and reads their
 gate tables. Detection is a weighted sum of six predicates:
 
 | Predicate | Weight | Question |
@@ -29,22 +29,22 @@ The score maps to a class:
 ## Commands
 
 ```sh
-darkfinity detect <repo> --json     # classify a repository
-darkfinity gate <repo> --json       # read its gate table
-darkfinity gate <repo> --claim F-001
-darkfinity find <path> --json       # find Darkfini-math repos under a directory
-darkfinity discover --max-length 2  # run the discovery operator
-darkfinity jacobian                 # report the vendored Jacobian status
-darkfinity mcp                      # start the MCP server
+darkfiniyn detect <repo> --json     # classify a repository
+darkfiniyn gate <repo> --json       # read its gate table
+darkfiniyn gate <repo> --claim F-001
+darkfiniyn find <path> --json       # find Darkfini-math repos under a directory
+darkfiniyn discover --max-length 2  # run the discovery operator
+darkfiniyn jacobian                 # report the vendored Jacobian status
+darkfiniyn mcp                      # start the MCP server
 ```
 
 ## MCP server
 
-`darkfinity mcp` exposes three tools:
+`darkfiniyn mcp` exposes three tools:
 
-- `darkfinity_detect(path)` — classify a repository
-- `darkfinity_gate(repo, claim="")` — read gate rows or one claim
-- `darkfinity_jacobian_status()` — report the vendor state
+- `darkfiniyn_detect(path)` — classify a repository
+- `darkfiniyn_gate(repo, claim="")` — read gate rows or one claim
+- `darkfiniyn_jacobian_status()` — report the vendor state
 
 It runs on both mcp 1.x (`FastMCP`) and 2.x (`MCPServer`).
 
@@ -61,7 +61,7 @@ git subtree pull --prefix vendor/jacobian jacobian main --squash
 ```
 
 Jacobian uses a `src/` layout, so the importable package is
-`vendor/jacobian/src/jacobian`. `darkfinity/jacobian_bridge.py` handles that and
+`vendor/jacobian/src/jacobian`. `darkfiniyn/jacobian_bridge.py` handles that and
 reports honestly when the vendor is absent or exposes no `workspace` API.
 
 ## Test

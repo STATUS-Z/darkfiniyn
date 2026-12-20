@@ -1,6 +1,6 @@
-"""MCP server exposing darkfinity detection and gate reading.
+"""MCP server exposing darkfiniyn detection and gate reading.
 
-Start with `darkfinity mcp`.
+Start with `darkfiniyn mcp`.
 
 API compatibility: mcp 2.x renamed ``FastMCP`` to ``MCPServer``. This module
 tries the 2.x name first and falls back to the 1.x name, so it runs against
@@ -23,7 +23,7 @@ def _server_class():
         return FastMCP
     except Exception as exc:
         raise RuntimeError(
-            "the `mcp` package is required for `darkfinity mcp` "
+            "the `mcp` package is required for `darkfiniyn mcp` "
             "(pip install 'mcp>=1.0'). Neither MCPServer (2.x) nor FastMCP "
             f"(1.x) could be imported: {exc}"
         )
@@ -37,15 +37,15 @@ def build():
     from .gate import accounting, load_gate
     from . import jacobian_bridge
 
-    mcp = ServerClass("darkfinity")
+    mcp = ServerClass("darkfiniyn")
 
     @mcp.tool()
-    def darkfinity_detect(path: str) -> dict:
+    def darkfiniyn_detect(path: str) -> dict:
         """Detect the Darkfini-math class of a repository."""
         return detect(path)
 
     @mcp.tool()
-    def darkfinity_gate(repo: str, claim: str = "") -> dict:
+    def darkfiniyn_gate(repo: str, claim: str = "") -> dict:
         """Read gate rows, or a single claim, from a repository."""
         gate = load_gate(repo)
         if gate.get("ok") is False:
@@ -56,7 +56,7 @@ def build():
         return accounting(gate)
 
     @mcp.tool()
-    def darkfinity_jacobian_status() -> dict:
+    def darkfiniyn_jacobian_status() -> dict:
         """Report whether the vendored Jacobian is importable."""
         return jacobian_bridge.status()
 
@@ -69,7 +69,7 @@ def run() -> int:
     try:
         mcp = build()
     except RuntimeError as exc:
-        print(f"darkfinity mcp: {exc}", file=sys.stderr)
+        print(f"darkfiniyn mcp: {exc}", file=sys.stderr)
         return 1
     mcp.run()
     return 0
