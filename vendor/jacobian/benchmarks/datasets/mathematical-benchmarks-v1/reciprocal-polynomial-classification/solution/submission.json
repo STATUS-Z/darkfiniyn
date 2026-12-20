@@ -1,0 +1,111 @@
+{
+  "result": {
+    "cleared_identity_residual": [],
+    "degree": 15,
+    "m": 8,
+    "polynomial_terms": [
+      {
+        "coefficient": 1,
+        "exponent": 1
+      },
+      {
+        "coefficient": -1,
+        "exponent": 3
+      },
+      {
+        "coefficient": 1,
+        "exponent": 5
+      },
+      {
+        "coefficient": -1,
+        "exponent": 7
+      },
+      {
+        "coefficient": 1,
+        "exponent": 9
+      },
+      {
+        "coefficient": -1,
+        "exponent": 11
+      },
+      {
+        "coefficient": 1,
+        "exponent": 13
+      },
+      {
+        "coefficient": -1,
+        "exponent": 15
+      }
+    ],
+    "quotient_degree": 14,
+    "quotient_terms": [
+      {
+        "coefficient": 1,
+        "exponent": 0
+      },
+      {
+        "coefficient": -1,
+        "exponent": 2
+      },
+      {
+        "coefficient": 1,
+        "exponent": 4
+      },
+      {
+        "coefficient": -1,
+        "exponent": 6
+      },
+      {
+        "coefficient": 1,
+        "exponent": 8
+      },
+      {
+        "coefficient": -1,
+        "exponent": 10
+      },
+      {
+        "coefficient": 1,
+        "exponent": 12
+      },
+      {
+        "coefficient": -1,
+        "exponent": 14
+      }
+    ],
+    "reverse_quotient_constant": -1,
+    "reverse_terms": [
+      {
+        "coefficient": -1,
+        "exponent": 0
+      },
+      {
+        "coefficient": 1,
+        "exponent": 2
+      },
+      {
+        "coefficient": -1,
+        "exponent": 4
+      },
+      {
+        "coefficient": 1,
+        "exponent": 6
+      },
+      {
+        "coefficient": -1,
+        "exponent": 8
+      },
+      {
+        "coefficient": 1,
+        "exponent": 10
+      },
+      {
+        "coefficient": -1,
+        "exponent": 12
+      },
+      {
+        "coefficient": 1,
+        "exponent": 14
+      }
+    ]
+  }
+}

@@ -1,0 +1,238 @@
+{
+  "result": {
+    "coordinates": {
+      "G": {
+        "x": {
+          "denominator": [
+            {
+              "coefficient": {
+                "denominator": 1,
+                "numerator": 1
+              },
+              "exponents": [
+                0,
+                0,
+                0
+              ]
+            }
+          ],
+          "numerator": [
+            {
+              "coefficient": {
+                "denominator": 3,
+                "numerator": 2
+              },
+              "exponents": [
+                1,
+                0,
+                0
+              ]
+            },
+            {
+              "coefficient": {
+                "denominator": 3,
+                "numerator": 2
+              },
+              "exponents": [
+                0,
+                1,
+                0
+              ]
+            }
+          ]
+        },
+        "y": {
+          "denominator": [
+            {
+              "coefficient": {
+                "denominator": 1,
+                "numerator": 1
+              },
+              "exponents": [
+                0,
+                0,
+                0
+              ]
+            }
+          ],
+          "numerator": [
+            {
+              "coefficient": {
+                "denominator": 3,
+                "numerator": 2
+              },
+              "exponents": [
+                0,
+                0,
+                1
+              ]
+            }
+          ]
+        }
+      },
+      "H": {
+        "x": {
+          "denominator": [
+            {
+              "coefficient": {
+                "denominator": 1,
+                "numerator": 1
+              },
+              "exponents": [
+                0,
+                0,
+                0
+              ]
+            }
+          ],
+          "numerator": [
+            {
+              "coefficient": {
+                "denominator": 1,
+                "numerator": 2
+              },
+              "exponents": [
+                0,
+                1,
+                0
+              ]
+            }
+          ]
+        },
+        "y": {
+          "denominator": [
+            {
+              "coefficient": {
+                "denominator": 1,
+                "numerator": 1
+              },
+              "exponents": [
+                0,
+                0,
+                1
+              ]
+            }
+          ],
+          "numerator": [
+            {
+              "coefficient": {
+                "denominator": 1,
+                "numerator": 2
+              },
+              "exponents": [
+                1,
+                1,
+                0
+              ]
+            },
+            {
+              "coefficient": {
+                "denominator": 1,
+                "numerator": -2
+              },
+              "exponents": [
+                0,
+                2,
+                0
+              ]
+            }
+          ]
+        }
+      },
+      "O": {
+        "x": {
+          "denominator": [
+            {
+              "coefficient": {
+                "denominator": 1,
+                "numerator": 1
+              },
+              "exponents": [
+                0,
+                0,
+                0
+              ]
+            }
+          ],
+          "numerator": [
+            {
+              "coefficient": {
+                "denominator": 1,
+                "numerator": 1
+              },
+              "exponents": [
+                1,
+                0,
+                0
+              ]
+            }
+          ]
+        },
+        "y": {
+          "denominator": [
+            {
+              "coefficient": {
+                "denominator": 1,
+                "numerator": 1
+              },
+              "exponents": [
+                0,
+                0,
+                1
+              ]
+            }
+          ],
+          "numerator": [
+            {
+              "coefficient": {
+                "denominator": 1,
+                "numerator": 1
+              },
+              "exponents": [
+                0,
+                2,
+                0
+              ]
+            },
+            {
+              "coefficient": {
+                "denominator": 1,
+                "numerator": 1
+              },
+              "exponents": [
+                0,
+                0,
+                2
+              ]
+            },
+            {
+              "coefficient": {
+                "denominator": 1,
+                "numerator": -1
+              },
+              "exponents": [
+                1,
+                1,
+                0
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "relation_coefficients": [
+      {
+        "denominator": 1,
+        "numerator": 2
+      },
+      {
+        "denominator": 1,
+        "numerator": -3
+      },
+      {
+        "denominator": 1,
+        "numerator": 1
+      }
+    ]
+  }
+}

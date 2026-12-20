@@ -1,0 +1,115 @@
+{
+  "$defs": {
+    "ivec": {
+      "items": {
+        "maximum": 20,
+        "minimum": -20,
+        "type": "integer"
+      },
+      "maxItems": 5,
+      "minItems": 5,
+      "type": "array"
+    },
+    "rat": {
+      "additionalProperties": false,
+      "properties": {
+        "denominator": {
+          "maximum": 1000000,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "numerator": {
+          "maximum": 1000000000,
+          "minimum": -1000000000,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "numerator",
+        "denominator"
+      ],
+      "type": "object"
+    },
+    "result": {
+      "additionalProperties": false,
+      "properties": {
+        "formal_selected_indices": {
+          "const": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5
+          ]
+        },
+        "intended_selected_indices": {
+          "const": [
+            0,
+            1,
+            2,
+            3
+          ]
+        },
+        "rank": {
+          "const": 4
+        },
+        "residuals": {
+          "items": {
+            "$ref": "#/$defs/rvec"
+          },
+          "maxItems": 6,
+          "minItems": 6,
+          "type": "array"
+        },
+        "vectors": {
+          "items": {
+            "$ref": "#/$defs/ivec"
+          },
+          "maxItems": 6,
+          "minItems": 6,
+          "type": "array"
+        },
+        "zero_residual_indices": {
+          "items": {
+            "maximum": 5,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array",
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "vectors",
+        "residuals",
+        "rank",
+        "zero_residual_indices",
+        "formal_selected_indices",
+        "intended_selected_indices"
+      ],
+      "type": "object"
+    },
+    "rvec": {
+      "items": {
+        "$ref": "#/$defs/rat"
+      },
+      "maxItems": 5,
+      "minItems": 5,
+      "type": "array"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "result": {
+      "$ref": "#/$defs/result"
+    }
+  },
+  "required": [
+    "result"
+  ],
+  "type": "object"
+}

@@ -1,0 +1,509 @@
+{
+  "result": {
+    "final_ast": {
+      "op": "false"
+    },
+    "steps": [
+      {
+        "after_ast": {
+          "args": [
+            {
+              "args": [
+                {
+                  "args": [
+                    {
+                      "name": "Populist(x)",
+                      "op": "atom"
+                    },
+                    {
+                      "name": "Reformist(x)",
+                      "op": "atom"
+                    }
+                  ],
+                  "op": "imp"
+                }
+              ],
+              "op": "not"
+            },
+            {
+              "args": [
+                {
+                  "args": [
+                    {
+                      "args": [
+                        {
+                          "name": "Authoritarian(x)",
+                          "op": "atom"
+                        },
+                        {
+                          "name": "Polarizing(x)",
+                          "op": "atom"
+                        }
+                      ],
+                      "op": "and"
+                    },
+                    {
+                      "args": [
+                        {
+                          "name": "Populist(x)",
+                          "op": "atom"
+                        },
+                        {
+                          "name": "Reformist(x)",
+                          "op": "atom"
+                        }
+                      ],
+                      "op": "or"
+                    }
+                  ],
+                  "op": "imp"
+                }
+              ],
+              "op": "not"
+            },
+            {
+              "args": [
+                {
+                  "args": [
+                    {
+                      "name": "Authoritarian(x)",
+                      "op": "atom"
+                    }
+                  ],
+                  "op": "not"
+                }
+              ],
+              "op": "not"
+            }
+          ],
+          "op": "and"
+        },
+        "path": [],
+        "rule": "DE_MORGAN_OR"
+      },
+      {
+        "after_ast": {
+          "args": [
+            {
+              "args": [
+                {
+                  "name": "Populist(x)",
+                  "op": "atom"
+                },
+                {
+                  "args": [
+                    {
+                      "name": "Reformist(x)",
+                      "op": "atom"
+                    }
+                  ],
+                  "op": "not"
+                }
+              ],
+              "op": "and"
+            },
+            {
+              "args": [
+                {
+                  "args": [
+                    {
+                      "args": [
+                        {
+                          "name": "Authoritarian(x)",
+                          "op": "atom"
+                        },
+                        {
+                          "name": "Polarizing(x)",
+                          "op": "atom"
+                        }
+                      ],
+                      "op": "and"
+                    },
+                    {
+                      "args": [
+                        {
+                          "name": "Populist(x)",
+                          "op": "atom"
+                        },
+                        {
+                          "name": "Reformist(x)",
+                          "op": "atom"
+                        }
+                      ],
+                      "op": "or"
+                    }
+                  ],
+                  "op": "imp"
+                }
+              ],
+              "op": "not"
+            },
+            {
+              "args": [
+                {
+                  "args": [
+                    {
+                      "name": "Authoritarian(x)",
+                      "op": "atom"
+                    }
+                  ],
+                  "op": "not"
+                }
+              ],
+              "op": "not"
+            }
+          ],
+          "op": "and"
+        },
+        "path": [
+          0
+        ],
+        "rule": "NOT_IMPLICATION"
+      },
+      {
+        "after_ast": {
+          "args": [
+            {
+              "args": [
+                {
+                  "name": "Populist(x)",
+                  "op": "atom"
+                },
+                {
+                  "args": [
+                    {
+                      "name": "Reformist(x)",
+                      "op": "atom"
+                    }
+                  ],
+                  "op": "not"
+                }
+              ],
+              "op": "and"
+            },
+            {
+              "args": [
+                {
+                  "args": [
+                    {
+                      "name": "Authoritarian(x)",
+                      "op": "atom"
+                    },
+                    {
+                      "name": "Polarizing(x)",
+                      "op": "atom"
+                    }
+                  ],
+                  "op": "and"
+                },
+                {
+                  "args": [
+                    {
+                      "args": [
+                        {
+                          "name": "Populist(x)",
+                          "op": "atom"
+                        },
+                        {
+                          "name": "Reformist(x)",
+                          "op": "atom"
+                        }
+                      ],
+                      "op": "or"
+                    }
+                  ],
+                  "op": "not"
+                }
+              ],
+              "op": "and"
+            },
+            {
+              "args": [
+                {
+                  "args": [
+                    {
+                      "name": "Authoritarian(x)",
+                      "op": "atom"
+                    }
+                  ],
+                  "op": "not"
+                }
+              ],
+              "op": "not"
+            }
+          ],
+          "op": "and"
+        },
+        "path": [
+          1
+        ],
+        "rule": "NOT_IMPLICATION"
+      },
+      {
+        "after_ast": {
+          "args": [
+            {
+              "args": [
+                {
+                  "name": "Populist(x)",
+                  "op": "atom"
+                },
+                {
+                  "args": [
+                    {
+                      "name": "Reformist(x)",
+                      "op": "atom"
+                    }
+                  ],
+                  "op": "not"
+                }
+              ],
+              "op": "and"
+            },
+            {
+              "args": [
+                {
+                  "args": [
+                    {
+                      "name": "Authoritarian(x)",
+                      "op": "atom"
+                    },
+                    {
+                      "name": "Polarizing(x)",
+                      "op": "atom"
+                    }
+                  ],
+                  "op": "and"
+                },
+                {
+                  "args": [
+                    {
+                      "args": [
+                        {
+                          "name": "Populist(x)",
+                          "op": "atom"
+                        },
+                        {
+                          "name": "Reformist(x)",
+                          "op": "atom"
+                        }
+                      ],
+                      "op": "or"
+                    }
+                  ],
+                  "op": "not"
+                }
+              ],
+              "op": "and"
+            },
+            {
+              "name": "Authoritarian(x)",
+              "op": "atom"
+            }
+          ],
+          "op": "and"
+        },
+        "path": [
+          2
+        ],
+        "rule": "DOUBLE_NEGATION"
+      },
+      {
+        "after_ast": {
+          "args": [
+            {
+              "args": [
+                {
+                  "name": "Populist(x)",
+                  "op": "atom"
+                },
+                {
+                  "args": [
+                    {
+                      "name": "Reformist(x)",
+                      "op": "atom"
+                    }
+                  ],
+                  "op": "not"
+                }
+              ],
+              "op": "and"
+            },
+            {
+              "args": [
+                {
+                  "args": [
+                    {
+                      "name": "Authoritarian(x)",
+                      "op": "atom"
+                    },
+                    {
+                      "name": "Polarizing(x)",
+                      "op": "atom"
+                    }
+                  ],
+                  "op": "and"
+                },
+                {
+                  "args": [
+                    {
+                      "args": [
+                        {
+                          "name": "Populist(x)",
+                          "op": "atom"
+                        }
+                      ],
+                      "op": "not"
+                    },
+                    {
+                      "args": [
+                        {
+                          "name": "Reformist(x)",
+                          "op": "atom"
+                        }
+                      ],
+                      "op": "not"
+                    }
+                  ],
+                  "op": "and"
+                }
+              ],
+              "op": "and"
+            },
+            {
+              "name": "Authoritarian(x)",
+              "op": "atom"
+            }
+          ],
+          "op": "and"
+        },
+        "path": [
+          1,
+          1
+        ],
+        "rule": "DE_MORGAN_OR"
+      },
+      {
+        "after_ast": {
+          "args": [
+            {
+              "name": "Populist(x)",
+              "op": "atom"
+            },
+            {
+              "args": [
+                {
+                  "name": "Reformist(x)",
+                  "op": "atom"
+                }
+              ],
+              "op": "not"
+            },
+            {
+              "args": [
+                {
+                  "name": "Authoritarian(x)",
+                  "op": "atom"
+                },
+                {
+                  "name": "Polarizing(x)",
+                  "op": "atom"
+                }
+              ],
+              "op": "and"
+            },
+            {
+              "args": [
+                {
+                  "args": [
+                    {
+                      "name": "Populist(x)",
+                      "op": "atom"
+                    }
+                  ],
+                  "op": "not"
+                },
+                {
+                  "args": [
+                    {
+                      "name": "Reformist(x)",
+                      "op": "atom"
+                    }
+                  ],
+                  "op": "not"
+                }
+              ],
+              "op": "and"
+            },
+            {
+              "name": "Authoritarian(x)",
+              "op": "atom"
+            }
+          ],
+          "op": "and"
+        },
+        "path": [],
+        "rule": "FLATTEN_ASSOCIATIVE"
+      },
+      {
+        "after_ast": {
+          "args": [
+            {
+              "name": "Populist(x)",
+              "op": "atom"
+            },
+            {
+              "args": [
+                {
+                  "name": "Reformist(x)",
+                  "op": "atom"
+                }
+              ],
+              "op": "not"
+            },
+            {
+              "name": "Authoritarian(x)",
+              "op": "atom"
+            },
+            {
+              "name": "Polarizing(x)",
+              "op": "atom"
+            },
+            {
+              "args": [
+                {
+                  "name": "Populist(x)",
+                  "op": "atom"
+                }
+              ],
+              "op": "not"
+            },
+            {
+              "args": [
+                {
+                  "name": "Reformist(x)",
+                  "op": "atom"
+                }
+              ],
+              "op": "not"
+            },
+            {
+              "name": "Authoritarian(x)",
+              "op": "atom"
+            }
+          ],
+          "op": "and"
+        },
+        "path": [],
+        "rule": "FLATTEN_ASSOCIATIVE"
+      },
+      {
+        "after_ast": {
+          "op": "false"
+        },
+        "path": [],
+        "rule": "CONTRADICTION"
+      }
+    ]
+  }
+}

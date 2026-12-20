@@ -1,0 +1,35 @@
+{
+  "result": {
+    "common_subtopology": [
+      0,
+      7
+    ],
+    "diagnosis": "COMMON_SUBTOPOLOGY_DOES_NOT_ESTABLISH_LEAST_CONTAINING_TOPOLOGY",
+    "generated_topology": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "input_topologies": [
+      [
+        0,
+        1,
+        6,
+        7
+      ],
+      [
+        0,
+        2,
+        5,
+        7
+      ]
+    ],
+    "universe_size": 3,
+    "witness_open_set": 1
+  }
+}

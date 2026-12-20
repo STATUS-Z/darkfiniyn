@@ -1,0 +1,156 @@
+{
+    "public_notes": "The verifier replays the task-specific mathematical predicate from the submitted result.",
+    "schema_definitions": {
+        "rational": {
+            "additionalProperties": false,
+            "properties": {
+                "denominator": {
+                    "minimum": 1,
+                    "type": "integer"
+                },
+                "numerator": {
+                    "type": "integer"
+                }
+            },
+            "required": [
+                "numerator",
+                "denominator"
+            ],
+            "type": "object"
+        }
+    },
+    "schema_version": "1",
+    "submission_path": "/app/submission.json",
+    "submission_result": {
+        "additionalProperties": false,
+        "properties": {
+            "codewords": {
+                "items": {
+                    "pattern": "^[012]{6}$",
+                    "type": "string"
+                },
+                "maxItems": 18,
+                "minItems": 18,
+                "type": "array",
+                "uniqueItems": true
+            },
+            "distance_distribution": {
+                "additionalProperties": false,
+                "properties": {
+                    "A0": {
+                        "const": "1"
+                    },
+                    "A4": {
+                        "additionalProperties": false,
+                        "properties": {
+                            "denominator": {
+                                "minimum": 1,
+                                "type": "integer"
+                            },
+                            "numerator": {
+                                "type": "integer"
+                            }
+                        },
+                        "required": [
+                            "numerator",
+                            "denominator"
+                        ],
+                        "type": "object"
+                    },
+                    "A6": {
+                        "additionalProperties": false,
+                        "properties": {
+                            "denominator": {
+                                "minimum": 1,
+                                "type": "integer"
+                            },
+                            "numerator": {
+                                "type": "integer"
+                            }
+                        },
+                        "required": [
+                            "numerator",
+                            "denominator"
+                        ],
+                        "type": "object"
+                    }
+                },
+                "required": [
+                    "A0",
+                    "A4",
+                    "A6"
+                ],
+                "type": "object"
+            },
+            "upper_bound_certificate": {
+                "additionalProperties": false,
+                "properties": {
+                    "bound": {
+                        "const": 18
+                    },
+                    "dual_multipliers": {
+                        "additionalProperties": false,
+                        "properties": {
+                            "order_1": {
+                                "$ref": "#/$defs/rational"
+                            },
+                            "order_2": {
+                                "$ref": "#/$defs/rational"
+                            }
+                        },
+                        "required": [
+                            "order_1",
+                            "order_2"
+                        ],
+                        "type": "object"
+                    },
+                    "krawtchouk_rows": {
+                        "items": {
+                            "additionalProperties": false,
+                            "properties": {
+                                "K0": {
+                                    "type": "integer"
+                                },
+                                "K4": {
+                                    "type": "integer"
+                                },
+                                "K6": {
+                                    "type": "integer"
+                                },
+                                "order": {
+                                    "enum": [
+                                        1,
+                                        2
+                                    ]
+                                }
+                            },
+                            "required": [
+                                "order",
+                                "K0",
+                                "K4",
+                                "K6"
+                            ],
+                            "type": "object"
+                        },
+                        "maxItems": 2,
+                        "minItems": 2,
+                        "type": "array"
+                    }
+                },
+                "required": [
+                    "krawtchouk_rows",
+                    "dual_multipliers",
+                    "bound"
+                ],
+                "type": "object"
+            }
+        },
+        "required": [
+            "codewords",
+            "distance_distribution",
+            "upper_bound_certificate"
+        ],
+        "type": "object"
+    },
+    "task_id": "jacobian/ternary-distance-code-optimum"
+}

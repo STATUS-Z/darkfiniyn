@@ -1,0 +1,162 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "result": {
+      "additionalProperties": false,
+      "properties": {
+        "p_coefficients": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "denominator": {
+                "maximum": 115792089237316195423570985008687907853269984665640564039457584007913129639935,
+                "minimum": 1,
+                "type": "integer"
+              },
+              "numerator": {
+                "maximum": 115792089237316195423570985008687907853269984665640564039457584007913129639935,
+                "minimum": -115792089237316195423570985008687907853269984665640564039457584007913129639935,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "numerator",
+              "denominator"
+            ],
+            "type": "object"
+          },
+          "maxItems": 33,
+          "minItems": 3,
+          "type": "array"
+        },
+        "p_roots": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "denominator": {
+                "maximum": 115792089237316195423570985008687907853269984665640564039457584007913129639935,
+                "minimum": 1,
+                "type": "integer"
+              },
+              "numerator": {
+                "maximum": 115792089237316195423570985008687907853269984665640564039457584007913129639935,
+                "minimum": -115792089237316195423570985008687907853269984665640564039457584007913129639935,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "numerator",
+              "denominator"
+            ],
+            "type": "object"
+          },
+          "maxItems": 32,
+          "type": "array"
+        },
+        "q_coefficients": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "denominator": {
+                "maximum": 115792089237316195423570985008687907853269984665640564039457584007913129639935,
+                "minimum": 1,
+                "type": "integer"
+              },
+              "numerator": {
+                "maximum": 115792089237316195423570985008687907853269984665640564039457584007913129639935,
+                "minimum": -115792089237316195423570985008687907853269984665640564039457584007913129639935,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "numerator",
+              "denominator"
+            ],
+            "type": "object"
+          },
+          "maxItems": 33,
+          "minItems": 2,
+          "type": "array"
+        },
+        "q_roots": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "denominator": {
+                "maximum": 115792089237316195423570985008687907853269984665640564039457584007913129639935,
+                "minimum": 1,
+                "type": "integer"
+              },
+              "numerator": {
+                "maximum": 115792089237316195423570985008687907853269984665640564039457584007913129639935,
+                "minimum": -115792089237316195423570985008687907853269984665640564039457584007913129639935,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "numerator",
+              "denominator"
+            ],
+            "type": "object"
+          },
+          "maxItems": 32,
+          "type": "array"
+        },
+        "x1": {
+          "additionalProperties": false,
+          "properties": {
+            "denominator": {
+              "maximum": 115792089237316195423570985008687907853269984665640564039457584007913129639935,
+              "minimum": 1,
+              "type": "integer"
+            },
+            "numerator": {
+              "maximum": 115792089237316195423570985008687907853269984665640564039457584007913129639935,
+              "minimum": -115792089237316195423570985008687907853269984665640564039457584007913129639935,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "numerator",
+            "denominator"
+          ],
+          "type": "object"
+        },
+        "x2": {
+          "additionalProperties": false,
+          "properties": {
+            "denominator": {
+              "maximum": 115792089237316195423570985008687907853269984665640564039457584007913129639935,
+              "minimum": 1,
+              "type": "integer"
+            },
+            "numerator": {
+              "maximum": 115792089237316195423570985008687907853269984665640564039457584007913129639935,
+              "minimum": -115792089237316195423570985008687907853269984665640564039457584007913129639935,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "numerator",
+            "denominator"
+          ],
+          "type": "object"
+        }
+      },
+      "required": [
+        "p_coefficients",
+        "q_coefficients",
+        "p_roots",
+        "q_roots",
+        "x1",
+        "x2"
+      ],
+      "type": "object"
+    }
+  },
+  "required": [
+    "result"
+  ],
+  "type": "object"
+}

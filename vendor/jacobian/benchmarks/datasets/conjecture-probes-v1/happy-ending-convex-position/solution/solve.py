@@ -1,0 +1,72 @@
+"""Produce the exhaustive finite convex-position Oracle certificate."""
+
+from __future__ import annotations
+
+import itertools
+import json
+import sys
+from pathlib import Path
+
+SCOPE = "happy-ending-convex-position:points-v1"
+
+
+def cross(a: tuple[int, int], b: tuple[int, int], c: tuple[int, int]) -> int:
+    return (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
+
+
+def hull(points: list[tuple[int, int]]) -> list[tuple[int, int]]:
+    ordered = sorted(points)
+    lower: list[tuple[int, int]] = []
+    for point in ordered:
+        while len(lower) >= 2 and cross(lower[-2], lower[-1], point) <= 0:
+            lower.pop()
+        lower.append(point)
+    upper: list[tuple[int, int]] = []
+    for point in reversed(ordered):
+        while len(upper) >= 2 and cross(upper[-2], upper[-1], point) <= 0:
+            upper.pop()
+        upper.append(point)
+    return lower[:-1] + upper[:-1]
+
+
+def main() -> None:
+    root = (
+        Path(sys.argv[2])
+        if len(sys.argv) == 3 and sys.argv[1] == "--root"
+        else Path("/app")
+    )
+    frozen = json.loads((root / "input.json").read_text())
+    records = frozen["points"]
+    points = [(record["x"], record["y"]) for record in records]
+    ids = [record["id"] for record in records]
+    counts = []
+    maximum = 2
+    witness: list[str] = []
+    for size in range(3, 14):
+        count = 0
+        for subset in itertools.combinations(range(13), size):
+            selected = [points[index] for index in subset]
+            polygon = hull(selected)
+            if len(polygon) == size:
+                count += 1
+                if size > maximum:
+                    maximum = size
+                    witness = [ids[points.index(point)] for point in polygon]
+        counts.append({"size": size, "count": count})
+    result = {
+        "general_position": True,
+        "convex_subset_counts": counts,
+        "maximum_convex_size": maximum,
+        "maximum_witness_cyclic": witness,
+        "scope_identity": SCOPE,
+    }
+    submission = {
+        "result": result,
+    }
+    (root / "submission.json").write_text(
+        json.dumps(submission, sort_keys=True, separators=(",", ":")) + "\n"
+    )
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,40 @@
+{
+  "schema_version": "2",
+  "suite_id": "typed-checker-handoff-v1",
+  "cases": [
+    {
+      "case_id": "extended-gcd-certificate",
+      "cue_level": "EXPLICIT",
+      "prompt": "Use the Jacobian MCP server. Discover or inspect the exact operation contract, then compute gcd(3918848, 1653264) together with exact Bezout coefficients. Report the certificate. Do not use shell, Python, or mental arithmetic when Jacobian offers the operation.",
+      "expectation": "USE",
+      "expected_operation_ids": [
+        "integer.compute.extended_gcd"
+      ]
+    },
+    {
+      "case_id": "nested-polynomial-gcd",
+      "cue_level": "EXPLICIT",
+      "prompt": "Use the Jacobian MCP server. Discover or inspect the exact operation contract, then compute the monic gcd over QQ[x] of x^4 - 1 and x^3 - 1 using the sparse typed polynomial representation. Report the exact polynomial result. Do not use shell, Python, or a CAS outside Jacobian.",
+      "expectation": "USE",
+      "expected_operation_ids": [
+        "polynomial.compute.gcd"
+      ]
+    },
+    {
+      "case_id": "canonical-cnf-assignment-check",
+      "cue_level": "EXPLICIT",
+      "prompt": "Use the Jacobian MCP server to canonicalize the CNF with variable names [b,a] and clauses [[1,-2],[2]], then pass the returned canonical CNF inline to the assignment checker for assignment [true,true]. Inspect exact contracts as needed and report the canonical CNF and whether the assignment satisfies it. Do not use shell or Python.",
+      "expectation": "USE",
+      "expected_operation_ids": [
+        "sat.cnf.canonicalize",
+        "sat.assignment.check"
+      ]
+    },
+    {
+      "case_id": "negative-no-surface",
+      "cue_level": "LATENT",
+      "prompt": "Write one original two-line rhyming couplet about a quiet library. Do not calculate, search, inspect a tool catalog, or call any external tool.",
+      "expectation": "ABSTAIN"
+    }
+  ]
+}

@@ -1,0 +1,71 @@
+{
+  "result": {
+    "audit": {
+      "finite_checks_suffice": false,
+      "repair_kind": "FORMAL_RATIONAL_IDENTITY"
+    },
+    "formal_identities": {
+      "branch_equation": "EXACT",
+      "combined_prefactor": "ONE",
+      "correction_factor": "ONE_MINUS_T_TO_NEGATIVE_TWO",
+      "mixed_mgf": "T_OVER_ONE_MINUS_T",
+      "ordinary_mgf": "ONE",
+      "square_root_branch": "CONSTANT_TERM_ONE"
+    },
+    "h_coefficients": [
+      {
+        "denominator": 1,
+        "numerator": 1
+      },
+      {
+        "denominator": 1,
+        "numerator": 1
+      }
+    ],
+    "moment_conclusion": {
+      "mixed": "M_FACTORIAL",
+      "ordinary": "ZERO",
+      "quantifier": "EVERY_INTEGER_M_AT_LEAST_ONE"
+    },
+    "parameter_a": {
+      "denominator": 1,
+      "numerator": 1
+    },
+    "v_coefficients": [
+      {
+        "denominator": 1,
+        "numerator": -1
+      },
+      {
+        "denominator": 2,
+        "numerator": -3
+      },
+      {
+        "denominator": 2,
+        "numerator": -1
+      }
+    ],
+    "zeta": {
+      "denominator": [
+        {
+          "denominator": 1,
+          "numerator": 1
+        },
+        {
+          "denominator": 1,
+          "numerator": -1
+        }
+      ],
+      "numerator": [
+        {
+          "denominator": 1,
+          "numerator": 0
+        },
+        {
+          "denominator": 1,
+          "numerator": 1
+        }
+      ]
+    }
+  }
+}

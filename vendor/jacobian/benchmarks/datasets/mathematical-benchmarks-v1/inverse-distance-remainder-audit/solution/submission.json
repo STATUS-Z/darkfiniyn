@@ -1,0 +1,63 @@
+{
+  "result": {
+    "claim_status": "FALSE",
+    "directional_witnesses": [
+      {
+        "direction": [
+          {
+            "denominator": 1,
+            "numerator": 1
+          },
+          {
+            "denominator": 1,
+            "numerator": 0
+          }
+        ],
+        "normalized_residual_limit": "quadratic_coefficient",
+        "quadratic_coefficient": {
+          "denominator": 1,
+          "numerator": 1
+        },
+        "sign": "POSITIVE"
+      },
+      {
+        "direction": [
+          {
+            "denominator": 1,
+            "numerator": 0
+          },
+          {
+            "denominator": 1,
+            "numerator": 1
+          }
+        ],
+        "normalized_residual_limit": "quadratic_coefficient",
+        "quadratic_coefficient": {
+          "denominator": 2,
+          "numerator": -1
+        },
+        "sign": "NEGATIVE"
+      }
+    ],
+    "response_audit": {
+      "conclusion": "RIGHT_CONCLUSION_WITH_INVALID_ORDER_STEP",
+      "defects": [
+        "EPSILON_SQUARED_ORDER_MISCLASSIFIED",
+        "EXPLICIT_QUADRATIC_TERM_DROPPED",
+        "CUBIC_REMAINDER_FALSE"
+      ]
+    },
+    "second_order_term": {
+      "denominator_power": 5,
+      "dot_square_coefficient": {
+        "denominator": 2,
+        "numerator": 3
+      },
+      "norm_square_coefficient": {
+        "denominator": 2,
+        "numerator": -1
+      },
+      "remainder": "O(|y|^3/|x|^4)"
+    }
+  }
+}

@@ -1,0 +1,122 @@
+{
+  "result": {
+    "diagonal_weights": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      -1,
+      -1,
+      -1,
+      -1,
+      -1,
+      -1,
+      -1,
+      -1,
+      -1,
+      -1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      -1,
+      -1,
+      -1,
+      -1,
+      -1,
+      1
+    ],
+    "general_determinant": {
+      "n_equals_1": 1,
+      "otherwise": -1
+    },
+    "general_even_count": {
+      "base": 2,
+      "constant_offset": -1,
+      "exponent_offset": -1
+    },
+    "mask_order": [
+      1,
+      2,
+      4,
+      8,
+      16,
+      3,
+      5,
+      6,
+      9,
+      10,
+      12,
+      17,
+      18,
+      20,
+      24,
+      7,
+      11,
+      13,
+      14,
+      19,
+      21,
+      22,
+      25,
+      26,
+      28,
+      15,
+      23,
+      27,
+      29,
+      30,
+      31
+    ],
+    "sample_n": 5,
+    "trace": [
+      {
+        "determinant": 1,
+        "even_nonempty_count": 0,
+        "n": 1
+      },
+      {
+        "determinant": -1,
+        "even_nonempty_count": 1,
+        "n": 2
+      },
+      {
+        "determinant": -1,
+        "even_nonempty_count": 3,
+        "n": 3
+      },
+      {
+        "determinant": -1,
+        "even_nonempty_count": 7,
+        "n": 4
+      },
+      {
+        "determinant": -1,
+        "even_nonempty_count": 15,
+        "n": 5
+      },
+      {
+        "determinant": -1,
+        "even_nonempty_count": 31,
+        "n": 6
+      },
+      {
+        "determinant": -1,
+        "even_nonempty_count": 63,
+        "n": 7
+      },
+      {
+        "determinant": -1,
+        "even_nonempty_count": 127,
+        "n": 8
+      }
+    ]
+  }
+}

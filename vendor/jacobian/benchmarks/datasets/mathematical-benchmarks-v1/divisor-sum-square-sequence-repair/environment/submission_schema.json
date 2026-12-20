@@ -1,0 +1,71 @@
+{
+  "$defs": {
+    "probe": {
+      "additionalProperties": false,
+      "properties": {
+        "a_p": {
+          "minimum": 1,
+          "type": "integer"
+        },
+        "b_p": {
+          "minimum": 1,
+          "type": "integer"
+        },
+        "prime": {
+          "maximum": 97,
+          "minimum": 3,
+          "type": "integer"
+        },
+        "square_root": {
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "prime",
+        "a_p",
+        "b_p",
+        "square_root"
+      ],
+      "type": "object"
+    },
+    "result": {
+      "additionalProperties": false,
+      "properties": {
+        "a_1": {
+          "minimum": 1,
+          "type": "integer"
+        },
+        "default_exponent_offset": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "probes": {
+          "items": {
+            "$ref": "#/$defs/probe"
+          },
+          "maxItems": 10,
+          "minItems": 4,
+          "type": "array"
+        }
+      },
+      "required": [
+        "a_1",
+        "default_exponent_offset",
+        "probes"
+      ],
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "result": {
+      "$ref": "#/$defs/result"
+    }
+  },
+  "required": [
+    "result"
+  ],
+  "type": "object"
+}

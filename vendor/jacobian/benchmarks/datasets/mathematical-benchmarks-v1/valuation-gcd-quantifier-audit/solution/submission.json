@@ -1,0 +1,63 @@
+{
+  "result": {
+    "countermodel": [
+      {
+        "exponents": [
+          0,
+          2,
+          2,
+          2
+        ],
+        "prime": 2
+      },
+      {
+        "exponents": [
+          1,
+          1,
+          1,
+          1
+        ],
+        "prime": 3
+      },
+      {
+        "exponents": [
+          2,
+          2,
+          2,
+          2
+        ],
+        "prime": 5
+      }
+    ],
+    "defect": "EXISTS_PRIME_MIN_ZERO_IS_TOO_WEAK",
+    "repair": [
+      {
+        "exponents": [
+          0,
+          2,
+          2,
+          2
+        ],
+        "prime": 2
+      },
+      {
+        "exponents": [
+          3,
+          0,
+          3,
+          3
+        ],
+        "prime": 3
+      },
+      {
+        "exponents": [
+          4,
+          4,
+          0,
+          4
+        ],
+        "prime": 5
+      }
+    ]
+  }
+}

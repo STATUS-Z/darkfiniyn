@@ -1,0 +1,287 @@
+{
+  "result": {
+    "D": [
+      [
+        {
+          "numerator": 1,
+          "denominator": 1
+        },
+        {
+          "numerator": 0,
+          "denominator": 1
+        }
+      ],
+      [
+        {
+          "numerator": 0,
+          "denominator": 1
+        },
+        {
+          "numerator": 1,
+          "denominator": 1
+        }
+      ],
+      [
+        {
+          "numerator": 0,
+          "denominator": 1
+        },
+        {
+          "numerator": 1,
+          "denominator": 2
+        }
+      ],
+      [
+        {
+          "numerator": 0,
+          "denominator": 1
+        },
+        {
+          "numerator": 0,
+          "denominator": 1
+        }
+      ]
+    ],
+    "P": [
+      [
+        {
+          "numerator": 1,
+          "denominator": 1
+        },
+        {
+          "numerator": 0,
+          "denominator": 1
+        }
+      ],
+      [
+        {
+          "numerator": 0,
+          "denominator": 1
+        },
+        {
+          "numerator": 1,
+          "denominator": 1
+        }
+      ]
+    ],
+    "Q": [
+      [
+        {
+          "numerator": 1,
+          "denominator": 1
+        },
+        {
+          "numerator": 0,
+          "denominator": 1
+        }
+      ],
+      [
+        {
+          "numerator": 0,
+          "denominator": 1
+        },
+        {
+          "numerator": 1,
+          "denominator": 1
+        }
+      ]
+    ],
+    "W": [
+      [
+        {
+          "numerator": 1,
+          "denominator": 1
+        },
+        {
+          "numerator": 2,
+          "denominator": 5
+        }
+      ],
+      [
+        {
+          "numerator": 0,
+          "denominator": 1
+        },
+        {
+          "numerator": 1,
+          "denominator": 1
+        }
+      ],
+      [
+        {
+          "numerator": -1,
+          "denominator": 1
+        },
+        {
+          "numerator": 1,
+          "denominator": 2
+        }
+      ],
+      [
+        {
+          "numerator": 0,
+          "denominator": 1
+        },
+        {
+          "numerator": -4,
+          "denominator": 5
+        }
+      ]
+    ],
+    "corrected_first_projection": [
+      [
+        {
+          "numerator": 1,
+          "denominator": 1
+        },
+        {
+          "numerator": 2,
+          "denominator": 5
+        }
+      ],
+      [
+        {
+          "numerator": -2,
+          "denominator": 5
+        },
+        {
+          "numerator": 1,
+          "denominator": 1
+        }
+      ]
+    ],
+    "corrected_second_projection": [
+      [
+        {
+          "numerator": 1,
+          "denominator": 1
+        },
+        {
+          "numerator": -1,
+          "denominator": 2
+        }
+      ],
+      [
+        {
+          "numerator": 1,
+          "denominator": 2
+        },
+        {
+          "numerator": 1,
+          "denominator": 1
+        }
+      ]
+    ],
+    "error_location": "ARBITRARY_D_ASSUMED_LAGRANGIAN",
+    "gram": [
+      [
+        {
+          "numerator": 1,
+          "denominator": 1
+        },
+        {
+          "numerator": 0,
+          "denominator": 1
+        }
+      ],
+      [
+        {
+          "numerator": 0,
+          "denominator": 1
+        },
+        {
+          "numerator": 5,
+          "denominator": 4
+        }
+      ]
+    ],
+    "inverse_gram": [
+      [
+        {
+          "numerator": 1,
+          "denominator": 1
+        },
+        {
+          "numerator": 0,
+          "denominator": 1
+        }
+      ],
+      [
+        {
+          "numerator": 0,
+          "denominator": 1
+        },
+        {
+          "numerator": 4,
+          "denominator": 5
+        }
+      ]
+    ],
+    "lagrangian_defect": [
+      [
+        {
+          "numerator": 0,
+          "denominator": 1
+        },
+        {
+          "numerator": 1,
+          "denominator": 2
+        }
+      ],
+      [
+        {
+          "numerator": -1,
+          "denominator": 2
+        },
+        {
+          "numerator": 0,
+          "denominator": 1
+        }
+      ]
+    ],
+    "naive_P": [
+      [
+        {
+          "numerator": 1,
+          "denominator": 1
+        },
+        {
+          "numerator": 2,
+          "denominator": 5
+        }
+      ],
+      [
+        {
+          "numerator": -2,
+          "denominator": 5
+        },
+        {
+          "numerator": 1,
+          "denominator": 1
+        }
+      ]
+    ],
+    "naive_Q": [
+      [
+        {
+          "numerator": 1,
+          "denominator": 1
+        },
+        {
+          "numerator": -1,
+          "denominator": 2
+        }
+      ],
+      [
+        {
+          "numerator": 1,
+          "denominator": 2
+        },
+        {
+          "numerator": 1,
+          "denominator": 1
+        }
+      ]
+    ]
+  }
+}

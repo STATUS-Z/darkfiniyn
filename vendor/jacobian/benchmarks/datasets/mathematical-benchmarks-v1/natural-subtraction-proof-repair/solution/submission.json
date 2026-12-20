@@ -1,0 +1,42 @@
+{
+  "result": {
+    "basis_order": [
+      "HD",
+      "SUB_RECOVERY"
+    ],
+    "derived_coefficients": [
+      {
+        "denominator": 1,
+        "numerator": 0
+      },
+      {
+        "denominator": 1,
+        "numerator": 0
+      },
+      {
+        "denominator": 1,
+        "numerator": -1
+      },
+      {
+        "denominator": 1,
+        "numerator": 1
+      },
+      {
+        "denominator": 1,
+        "numerator": 1
+      }
+    ],
+    "failed_pattern_occurs": false,
+    "multipliers": [
+      {
+        "denominator": 1,
+        "numerator": 1
+      },
+      {
+        "denominator": 1,
+        "numerator": 1
+      }
+    ],
+    "side_condition_used": "b<=a"
+  }
+}

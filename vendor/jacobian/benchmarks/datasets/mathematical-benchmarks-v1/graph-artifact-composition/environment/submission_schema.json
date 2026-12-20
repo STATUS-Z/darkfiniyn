@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "result": {
+      "additionalProperties": false,
+      "properties": {
+        "distance_to_set": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "distance": {
+                "minimum": 0,
+                "type": "integer"
+              },
+              "vertex": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "vertex",
+              "distance"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "maximizing_vertices": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "maximum_degree_vertices": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "maximum_distance_to_set": {
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "maximum_degree_vertices",
+        "distance_to_set",
+        "maximum_distance_to_set",
+        "maximizing_vertices"
+      ],
+      "type": "object"
+    }
+  },
+  "required": [
+    "result"
+  ],
+  "type": "object"
+}

@@ -1,0 +1,39 @@
+{
+  "result": {
+    "defects": [
+      "OUTER_PARAMETER_SHADOWED",
+      "WHOLE_SET_SUM_REPLACES_SUBSET_SUM"
+    ],
+    "predicate_certificate": {
+      "blocking_subset": [
+        1,
+        3
+      ],
+      "intended_extremum": 2,
+      "intended_witness": [
+        1,
+        2
+      ],
+      "legacy_extremum": 3,
+      "legacy_witness": [
+        1,
+        2,
+        3
+      ],
+      "target": 4,
+      "universe": [
+        1,
+        2,
+        3
+      ]
+    },
+    "semantic_status": "NOT_EQUIVALENT",
+    "shadowing_certificate": {
+      "first_extremum": 0,
+      "first_multiplier": 0,
+      "second_extremum": 2,
+      "second_multiplier": 2,
+      "target": 1
+    }
+  }
+}

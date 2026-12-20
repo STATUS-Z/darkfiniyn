@@ -1,0 +1,66 @@
+{
+  "$defs": {
+    "topology": {
+      "items": {
+        "maximum": 15,
+        "minimum": 0,
+        "type": "integer"
+      },
+      "maxItems": 16,
+      "minItems": 2,
+      "type": "array",
+      "uniqueItems": true
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "result": {
+      "additionalProperties": false,
+      "properties": {
+        "common_subtopology": {
+          "$ref": "#/$defs/topology"
+        },
+        "diagnosis": {
+          "const": "COMMON_SUBTOPOLOGY_DOES_NOT_ESTABLISH_LEAST_CONTAINING_TOPOLOGY"
+        },
+        "generated_topology": {
+          "$ref": "#/$defs/topology"
+        },
+        "input_topologies": {
+          "items": {
+            "$ref": "#/$defs/topology"
+          },
+          "maxItems": 4,
+          "minItems": 2,
+          "type": "array"
+        },
+        "universe_size": {
+          "enum": [
+            3,
+            4
+          ],
+          "type": "integer"
+        },
+        "witness_open_set": {
+          "maximum": 15,
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "universe_size",
+        "input_topologies",
+        "generated_topology",
+        "common_subtopology",
+        "witness_open_set",
+        "diagnosis"
+      ],
+      "type": "object"
+    }
+  },
+  "required": [
+    "result"
+  ],
+  "type": "object"
+}

@@ -1,0 +1,82 @@
+{
+  "$defs": {
+    "rational": {
+      "additionalProperties": false,
+      "properties": {
+        "denominator": {
+          "minimum": 1,
+          "type": "integer"
+        },
+        "numerator": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "numerator",
+        "denominator"
+      ],
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "result": {
+      "additionalProperties": false,
+      "properties": {
+        "basis_order": {
+          "items": false,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "const": "HD"
+            },
+            {
+              "const": "SUB_RECOVERY"
+            }
+          ],
+          "type": "array"
+        },
+        "derived_coefficients": {
+          "items": {
+            "$ref": "#/$defs/rational"
+          },
+          "maxItems": 5,
+          "minItems": 5,
+          "type": "array"
+        },
+        "failed_pattern_occurs": {
+          "type": "boolean"
+        },
+        "multipliers": {
+          "items": false,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "$ref": "#/$defs/rational"
+            },
+            {
+              "$ref": "#/$defs/rational"
+            }
+          ],
+          "type": "array"
+        },
+        "side_condition_used": {
+          "const": "b<=a"
+        }
+      },
+      "required": [
+        "failed_pattern_occurs",
+        "basis_order",
+        "multipliers",
+        "derived_coefficients",
+        "side_condition_used"
+      ],
+      "type": "object"
+    }
+  },
+  "required": [
+    "result"
+  ],
+  "type": "object"
+}

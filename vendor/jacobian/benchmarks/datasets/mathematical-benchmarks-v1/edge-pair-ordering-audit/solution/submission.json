@@ -1,0 +1,35 @@
+{
+  "result": {
+    "formula": {
+      "free_edge_base": 2,
+      "free_edge_exponent": {
+        "binomial_order": 2,
+        "offset": -2
+      },
+      "incident_vertex_offsets": [
+        0,
+        -1,
+        -2
+      ]
+    },
+    "pair_semantics": "ORDERED",
+    "probe_values": [
+      {
+        "coefficient": 12,
+        "n": 3
+      },
+      {
+        "coefficient": 384,
+        "n": 4
+      },
+      {
+        "coefficient": 15360,
+        "n": 5
+      },
+      {
+        "coefficient": 983040,
+        "n": 6
+      }
+    ]
+  }
+}

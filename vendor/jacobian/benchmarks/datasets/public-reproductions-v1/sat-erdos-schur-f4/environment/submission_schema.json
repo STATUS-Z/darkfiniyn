@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "result": {
+      "additionalProperties": false,
+      "properties": {
+        "f_value": {
+          "type": "integer"
+        },
+        "lower_bound_partition": {
+          "items": {
+            "items": {
+              "maximum": 44,
+              "minimum": 1,
+              "type": "integer"
+            },
+            "minItems": 1,
+            "type": "array",
+            "uniqueItems": true
+          },
+          "maxItems": 4,
+          "minItems": 4,
+          "type": "array"
+        },
+        "upper_bound_method": {
+          "const": "INDEPENDENT_EXHAUSTIVE_CSP"
+        }
+      },
+      "required": [
+        "f_value",
+        "lower_bound_partition",
+        "upper_bound_method"
+      ],
+      "type": "object"
+    }
+  },
+  "required": [
+    "result"
+  ],
+  "type": "object"
+}

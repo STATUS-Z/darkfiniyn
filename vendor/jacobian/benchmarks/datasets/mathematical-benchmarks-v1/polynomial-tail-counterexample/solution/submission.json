@@ -1,0 +1,68 @@
+{
+  "result": {
+    "p_coefficients": [
+      {
+        "numerator": 2,
+        "denominator": 1
+      },
+      {
+        "numerator": 8,
+        "denominator": 3
+      },
+      {
+        "numerator": 2,
+        "denominator": 3
+      },
+      {
+        "numerator": 0,
+        "denominator": 1
+      }
+    ],
+    "p_roots": [
+      {
+        "numerator": -1,
+        "denominator": 1
+      },
+      {
+        "numerator": -1,
+        "denominator": 3
+      },
+      {
+        "numerator": 0,
+        "denominator": 1
+      }
+    ],
+    "q_coefficients": [
+      {
+        "numerator": 1,
+        "denominator": 1
+      },
+      {
+        "numerator": 1,
+        "denominator": 1
+      },
+      {
+        "numerator": 0,
+        "denominator": 1
+      }
+    ],
+    "q_roots": [
+      {
+        "numerator": -1,
+        "denominator": 1
+      },
+      {
+        "numerator": 0,
+        "denominator": 1
+      }
+    ],
+    "x1": {
+      "numerator": 0,
+      "denominator": 1
+    },
+    "x2": {
+      "numerator": 1,
+      "denominator": 100
+    }
+  }
+}

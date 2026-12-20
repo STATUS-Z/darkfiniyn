@@ -1,0 +1,97 @@
+{
+  "$defs": {
+    "point": {
+      "items": {
+        "$ref": "#/$defs/q"
+      },
+      "maxItems": 2,
+      "minItems": 2,
+      "type": "array"
+    },
+    "q": {
+      "additionalProperties": false,
+      "properties": {
+        "denominator": {
+          "minimum": 1,
+          "type": "integer"
+        },
+        "numerator": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "numerator",
+        "denominator"
+      ],
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "result": {
+      "additionalProperties": false,
+      "properties": {
+        "finite_parameters": {
+          "items": {
+            "$ref": "#/$defs/q"
+          },
+          "maxItems": 3,
+          "minItems": 3,
+          "type": "array"
+        },
+        "finite_points": {
+          "items": {
+            "$ref": "#/$defs/point"
+          },
+          "maxItems": 3,
+          "minItems": 3,
+          "type": "array"
+        },
+        "footpoint_records": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "ellipse_residual": {
+                "$ref": "#/$defs/q"
+              },
+              "normal_residual": {
+                "$ref": "#/$defs/q"
+              },
+              "point": {
+                "$ref": "#/$defs/point"
+              }
+            },
+            "required": [
+              "point",
+              "ellipse_residual",
+              "normal_residual"
+            ],
+            "type": "object"
+          },
+          "maxItems": 4,
+          "minItems": 4,
+          "type": "array"
+        },
+        "missing_point": {
+          "$ref": "#/$defs/point"
+        },
+        "missing_projective_parameter": {
+          "$ref": "#/$defs/point"
+        }
+      },
+      "required": [
+        "finite_parameters",
+        "finite_points",
+        "missing_projective_parameter",
+        "missing_point",
+        "footpoint_records"
+      ],
+      "type": "object"
+    }
+  },
+  "required": [
+    "result"
+  ],
+  "type": "object"
+}

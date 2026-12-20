@@ -1,0 +1,33 @@
+{
+  "result": {
+    "counterexample": {
+      "compact_support_cohomology": [
+        {
+          "degree": 0,
+          "dimension": 0
+        },
+        {
+          "degree": 1,
+          "dimension": 1
+        }
+      ],
+      "fixed_point_equation": "x+q=x",
+      "fixed_point_exists": false,
+      "lefschetz_number": -1,
+      "proper": true,
+      "space": "R",
+      "top_degree_action": 1,
+      "translation": {
+        "denominator": 1,
+        "numerator": 1
+      }
+    },
+    "downstream_status": "UNSUPPORTED_BY_FROZEN_ARGUMENT",
+    "original_question_status": "NOT_ASSESSED",
+    "theorem_audit": {
+      "frozen_lemma_status": "FALSE",
+      "invalid_step": "COMPACTLY_SUPPORTED_DIAGONAL_THOM_CLASS",
+      "repair_boundary": "REQUIRES_ADDITIONAL_HYPOTHESES_OR_DIFFERENT_ARGUMENT"
+    }
+  }
+}

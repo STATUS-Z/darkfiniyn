@@ -1,0 +1,26 @@
+{
+    "name": "Jacobian Development",
+    "image": "mcr.microsoft.com/devcontainers/python:3.12",
+    "remoteEnv": {
+        "PATH": "/home/vscode/.local/bin:${containerEnv:PATH}"
+    },
+    "customizations": {
+        "vscode": {
+            "extensions": [
+                "charliermarsh.ruff",
+                "ms-python.mypy-type-checker",
+                "ms-python.python"
+            ],
+            "settings": {
+                "python.defaultInterpreterPath": ".venv/bin/python",
+                "editor.formatOnSave": true,
+                "editor.codeActionsOnSave": {
+                    "source.fixAll.ruff": "explicit",
+                    "source.organizeImports.ruff": "explicit"
+                }
+            }
+        }
+    },
+    "postCreateCommand": "python -m pip install --user \"uv==$(cat .uv-version)\" && make setup",
+    "remoteUser": "vscode"
+}

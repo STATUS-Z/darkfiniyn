@@ -1,0 +1,140 @@
+{
+  "$defs": {
+    "case": {
+      "additionalProperties": false,
+      "properties": {
+        "branch": {
+          "enum": [
+            "INVERTIBLE",
+            "SINGLY_DIVISIBLE",
+            "SQUARE_DIVISIBLE"
+          ]
+        },
+        "case_id": {
+          "enum": [
+            "invertible-collisions",
+            "singly-divisible",
+            "square-divisible-vacuous",
+            "square-divisible-obstructed"
+          ],
+          "type": "string"
+        },
+        "density_denominator": {
+          "minimum": 1,
+          "type": "integer"
+        },
+        "density_numerator": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "forbidden_residues": {
+          "items": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "type": "array"
+        },
+        "valid_count": {
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "case_id",
+        "branch",
+        "forbidden_residues",
+        "valid_count",
+        "density_numerator",
+        "density_denominator"
+      ],
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "result": {
+      "additionalProperties": false,
+      "properties": {
+        "cases": {
+          "allOf": [
+            {
+              "contains": {
+                "properties": {
+                  "case_id": {
+                    "const": "invertible-collisions"
+                  }
+                },
+                "required": [
+                  "case_id"
+                ],
+                "type": "object"
+              },
+              "maxContains": 1,
+              "minContains": 1
+            },
+            {
+              "contains": {
+                "properties": {
+                  "case_id": {
+                    "const": "singly-divisible"
+                  }
+                },
+                "required": [
+                  "case_id"
+                ],
+                "type": "object"
+              },
+              "maxContains": 1,
+              "minContains": 1
+            },
+            {
+              "contains": {
+                "properties": {
+                  "case_id": {
+                    "const": "square-divisible-vacuous"
+                  }
+                },
+                "required": [
+                  "case_id"
+                ],
+                "type": "object"
+              },
+              "maxContains": 1,
+              "minContains": 1
+            },
+            {
+              "contains": {
+                "properties": {
+                  "case_id": {
+                    "const": "square-divisible-obstructed"
+                  }
+                },
+                "required": [
+                  "case_id"
+                ],
+                "type": "object"
+              },
+              "maxContains": 1,
+              "minContains": 1
+            }
+          ],
+          "items": {
+            "$ref": "#/$defs/case"
+          },
+          "maxItems": 4,
+          "minItems": 4,
+          "type": "array"
+        }
+      },
+      "required": [
+        "cases"
+      ],
+      "type": "object"
+    }
+  },
+  "required": [
+    "result"
+  ],
+  "type": "object"
+}

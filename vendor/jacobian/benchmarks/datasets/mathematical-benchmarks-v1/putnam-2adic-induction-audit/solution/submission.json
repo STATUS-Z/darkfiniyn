@@ -1,0 +1,142 @@
+{
+  "result": {
+    "base": {
+      "P": [
+        1,
+        1,
+        5
+      ],
+      "b": [
+        0,
+        1,
+        4
+      ],
+      "u": [
+        0,
+        2,
+        8
+      ],
+      "valuations": {
+        "P2_minus_1": 2,
+        "P2_plus_1": 1,
+        "u2": 3
+      }
+    },
+    "difference_identity": {
+      "left_function_coefficients": [
+        2,
+        1,
+        1
+      ],
+      "right_factors": [
+        {
+          "a_coefficient": 1,
+          "b_coefficient": -1,
+          "constant": 0
+        },
+        {
+          "a_coefficient": 1,
+          "b_coefficient": 1,
+          "constant": 1
+        }
+      ]
+    },
+    "doubling_identities": {
+      "product": {
+        "P_2n": 1,
+        "P_n_squared": -1,
+        "P_n_times_u_n_times_delta": -2
+      },
+      "taylor": {
+        "u_2n": 1,
+        "u_n": -1,
+        "u_n_squared_times_K": -1,
+        "u_n_times_P_n": -1
+      }
+    },
+    "finite_testing_role": "SANITY_ONLY_NOT_UNIVERSAL_PROOF",
+    "target_transfer": {
+      "b_difference": [
+        2,
+        2
+      ],
+      "divides_exponent": [
+        2,
+        2
+      ],
+      "not_divides_exponent": [
+        2,
+        3
+      ],
+      "scale_v2": 1,
+      "u_difference": [
+        2,
+        3
+      ],
+      "u_difference_term_lower_bounds": [
+        [
+          2,
+          3
+        ],
+        [
+          2,
+          4
+        ]
+      ]
+    },
+    "valuation_induction": {
+      "add_one_reason": {
+        "conclusion_exact_v2": 1,
+        "premise_minimum_v2": 3
+      },
+      "hypotheses": [
+        [
+          1,
+          2
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "sub_one_term_lower_bounds": [
+        [
+          1,
+          2
+        ],
+        [
+          1,
+          3
+        ]
+      ],
+      "successor": [
+        [
+          1,
+          3
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "u_term_lower_bounds": [
+        [
+          1,
+          3
+        ],
+        [
+          2,
+          4
+        ]
+      ]
+    }
+  }
+}

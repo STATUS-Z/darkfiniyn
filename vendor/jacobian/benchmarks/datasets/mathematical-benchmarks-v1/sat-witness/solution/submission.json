@@ -1,0 +1,11 @@
+{
+  "result": {
+    "assignment": {
+      "a": true,
+      "b": false,
+      "c": true,
+      "d": true
+    },
+    "status": "SATISFIABLE"
+  }
+}

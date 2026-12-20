@@ -1,0 +1,146 @@
+"""Periodic congruence union prefix count kernel."""
+
+from __future__ import annotations
+
+from typing import NoReturn
+
+from jacobian.catalog.models import OperationDomainValidationError
+from jacobian.math.number_theory._periodic_kernel import (
+    _ExecutionPlan,
+    _inclusion_exclusion_terms,
+    _sparse_union,
+    _union_mask,
+    require_admitted_periodic_source,
+)
+from jacobian.math.number_theory._periodic_models import (
+    PeriodicCongruenceUnionSource,
+)
+from jacobian.math.number_theory.periodic_prefix_count._models import (
+    MAX_PREFIX_CUTOFF_DIGITS,
+    PeriodicUnionPrefixCountResult,
+)
+
+__all__ = [
+    "compute_periodic_union_prefix_count",
+    "verify_periodic_union_prefix_count",
+]
+
+
+def _reject(
+    code: str, message: str, *, location: tuple[str | int, ...] = ("source",)
+) -> NoReturn:
+    raise OperationDomainValidationError(
+        location=location,
+        code=f"number_theory.periodic_prefix.{code}",
+        message=message,
+    )
+
+
+def _count_congruence_prefix(residue: int, modulus: int, upper: int) -> int:
+    if upper <= 0:
+        return 0
+    first = modulus if residue == 0 else residue
+    if first > upper:
+        return 0
+    return 1 + (upper - first) // modulus
+
+
+def _union_prefix_count(source: PeriodicCongruenceUnionSource, upper: int) -> int:
+    """Count one union prefix from compressed generalized-CRT terms."""
+    count = sum(
+        coefficient * _count_congruence_prefix(residue, modulus, upper)
+        for (residue, modulus), coefficient in _inclusion_exclusion_terms(
+            source
+        ).items()
+    )
+    if not 0 <= count <= upper:
+        raise RuntimeError("periodic union prefix count violated its cardinality bound")
+    return count
+
+
+def _prefix_union_count(
+    source: PeriodicCongruenceUnionSource,
+    plan: _ExecutionPlan,
+    upper: int,
+) -> int:
+    if plan.method == "FULL_UNION":
+        return upper
+    if plan.method == "PERIOD_LIFT":
+        mask = _union_mask(source, plan.common_period)
+        count = sum(mask[1 : upper + 1])
+        if upper >= plan.common_period and mask[0]:
+            count += 1
+        return count
+    if plan.method == "SPARSE_LIFT":
+        occupied = _sparse_union(source, plan.common_period)
+        return sum(
+            (residue if residue else plan.common_period) <= upper
+            for residue in occupied
+        )
+    return _union_prefix_count(source, upper)
+
+
+def _admit_source(source: PeriodicCongruenceUnionSource, cutoff: int) -> _ExecutionPlan:
+    if not isinstance(source, PeriodicCongruenceUnionSource):
+        _reject("invalid_source", "source must be a canonical periodic union")
+    if isinstance(cutoff, bool) or not isinstance(cutoff, int):
+        _reject(
+            "invalid_cutoff", "cutoff must be a strict integer", location=("cutoff",)
+        )
+    if cutoff < 0:
+        _reject("negative_cutoff", "cutoff must be nonnegative", location=("cutoff",))
+    if cutoff > 10**MAX_PREFIX_CUTOFF_DIGITS - 1:
+        _reject(
+            "cutoff_digit_bound",
+            f"cutoff must have at most {MAX_PREFIX_CUTOFF_DIGITS} digits",
+            location=("cutoff",),
+        )
+    try:
+        plan = require_admitted_periodic_source(source)
+    except ValueError as exc:
+        _reject("execution_bound", str(exc))
+    return plan
+
+
+def compute_periodic_union_prefix_count(
+    source: PeriodicCongruenceUnionSource,
+    cutoff: int,
+) -> PeriodicUnionPrefixCountResult:
+    """Return the exact count of integers in [1, cutoff] belonging to the periodic set.
+
+    Uses the periodicity: if the common period is L and c residues are
+    occupied in one period, then the count through X is q*c + p,
+    where q = X // L and p is the number of occupied representatives in
+    the partial prefix [1, X % L].
+    """
+    plan = _admit_source(source, cutoff)
+    period = plan.common_period
+    occupied_count = _prefix_union_count(source, plan, period)
+    partial_union_count = _prefix_union_count(source, plan, cutoff % period)
+    if source.complement:
+        occupied_count = period - occupied_count
+        partial_union_count = cutoff % period - partial_union_count
+    q, _remainder = divmod(cutoff, period)
+    count = q * occupied_count + partial_union_count
+    return PeriodicUnionPrefixCountResult(
+        source=source,
+        cutoff=cutoff,
+        common_period=period,
+        occupied_count=occupied_count,
+        count=count,
+    )
+
+
+def verify_periodic_union_prefix_count(
+    claim: PeriodicUnionPrefixCountResult,
+) -> bool:
+    try:
+        expected = compute_periodic_union_prefix_count(claim.source, claim.cutoff)
+    except (ArithmeticError, TypeError, ValueError):
+        return False
+    return (
+        claim.cutoff == expected.cutoff
+        and claim.common_period == expected.common_period
+        and claim.occupied_count == expected.occupied_count
+        and claim.count == expected.count
+    )

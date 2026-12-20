@@ -1,0 +1,127 @@
+{
+  "$defs": {
+    "rational": {
+      "additionalProperties": false,
+      "properties": {
+        "denominator": {
+          "minimum": 1,
+          "type": "integer"
+        },
+        "numerator": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "numerator",
+        "denominator"
+      ],
+      "type": "object"
+    },
+    "t_polynomial": {
+      "items": {
+        "$ref": "#/$defs/t_term"
+      },
+      "maxItems": 5,
+      "minItems": 0,
+      "type": "array"
+    },
+    "t_term": {
+      "additionalProperties": false,
+      "properties": {
+        "coefficient": {
+          "$ref": "#/$defs/rational"
+        },
+        "degree": {
+          "maximum": 4,
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "coefficient",
+        "degree"
+      ],
+      "type": "object"
+    },
+    "xy_polynomial": {
+      "items": {
+        "$ref": "#/$defs/xy_term"
+      },
+      "maxItems": 5,
+      "minItems": 1,
+      "type": "array"
+    },
+    "xy_term": {
+      "additionalProperties": false,
+      "properties": {
+        "coefficient": {
+          "$ref": "#/$defs/rational"
+        },
+        "x_degree": {
+          "maximum": 4,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "y_degree": {
+          "maximum": 4,
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "coefficient",
+        "x_degree",
+        "y_degree"
+      ],
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "result": {
+      "additionalProperties": false,
+      "properties": {
+        "action_matrix": {
+          "items": {
+            "items": {
+              "$ref": "#/$defs/t_polynomial"
+            },
+            "maxItems": 5,
+            "minItems": 5,
+            "type": "array"
+          },
+          "maxItems": 5,
+          "minItems": 5,
+          "type": "array"
+        },
+        "basis": {
+          "items": {
+            "$ref": "#/$defs/xy_polynomial"
+          },
+          "maxItems": 5,
+          "minItems": 5,
+          "type": "array"
+        },
+        "f_coordinates": {
+          "items": {
+            "$ref": "#/$defs/rational"
+          },
+          "maxItems": 5,
+          "minItems": 5,
+          "type": "array"
+        }
+      },
+      "required": [
+        "basis",
+        "f_coordinates",
+        "action_matrix"
+      ],
+      "type": "object"
+    }
+  },
+  "required": [
+    "result"
+  ],
+  "type": "object"
+}

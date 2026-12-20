@@ -1,0 +1,25 @@
+{
+  "result": {
+    "candidate_polynomial": "X^p-u",
+    "diagnosis": "ANNIHILATING_POLYNOMIAL_NOT_YET_MINIMAL",
+    "inseparability": {
+      "conclusion": "t_INSEPARABLE_OVER_K(u)",
+      "formal_derivative": "0",
+      "root_multiplicity": "p"
+    },
+    "irreducibility": "X^p-u_IRREDUCIBLE_OVER_K(u)",
+    "minimal_polynomial": {
+      "degree": "p",
+      "polynomial": "X^p-u"
+    },
+    "sanity_prime": 5,
+    "valuation_obstruction": {
+      "pth_power_multiple": "p*integer",
+      "residue_contradiction": [
+        1,
+        0
+      ],
+      "v_u_u": 1
+    }
+  }
+}

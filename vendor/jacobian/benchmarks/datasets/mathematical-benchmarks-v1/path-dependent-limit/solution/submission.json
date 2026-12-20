@@ -1,0 +1,44 @@
+{
+  "result": {
+    "exponent_p": 2,
+    "function": {
+      "denominator_terms": [
+        {
+          "x_power": 8,
+          "y_power": 0
+        },
+        {
+          "x_power": 0,
+          "y_power": 2
+        }
+      ],
+      "numerator_x_power": 4,
+      "numerator_y_power": 1
+    },
+    "line_certificate": {
+      "arbitrary_nonzero_slope_limit": "0",
+      "axes_zero": true,
+      "denominator_leading_order": 2,
+      "numerator_order": 5,
+      "quotient_order": 3
+    },
+    "nonlinear_paths": [
+      {
+        "c": "1",
+        "limit": "1/2",
+        "y_x_power": 4
+      },
+      {
+        "c": "2",
+        "limit": "2/5",
+        "y_x_power": 4
+      },
+      {
+        "c": "-1/2",
+        "limit": "-2/5",
+        "y_x_power": 4
+      }
+    ],
+    "origin_value": "0"
+  }
+}

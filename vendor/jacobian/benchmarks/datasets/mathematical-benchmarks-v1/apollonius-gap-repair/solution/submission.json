@@ -1,0 +1,68 @@
+{
+  "result": {
+    "c": {
+      "denominator": 1,
+      "numerator": 3
+    },
+    "center": {
+      "denominator": 1,
+      "numerator": 4
+    },
+    "circle_coefficients": [
+      {
+        "denominator": 1,
+        "numerator": 1
+      },
+      {
+        "denominator": 1,
+        "numerator": 1
+      },
+      {
+        "denominator": 1,
+        "numerator": -8
+      },
+      {
+        "denominator": 1,
+        "numerator": 12
+      }
+    ],
+    "distance_coefficients": [
+      {
+        "denominator": 1,
+        "numerator": -3
+      },
+      {
+        "denominator": 1,
+        "numerator": -3
+      },
+      {
+        "denominator": 1,
+        "numerator": 24
+      },
+      {
+        "denominator": 1,
+        "numerator": -36
+      }
+    ],
+    "k": {
+      "denominator": 1,
+      "numerator": 2
+    },
+    "multiplier": {
+      "denominator": 1,
+      "numerator": -3
+    },
+    "p": {
+      "denominator": 1,
+      "numerator": 2
+    },
+    "q": {
+      "denominator": 1,
+      "numerator": 6
+    },
+    "radius": {
+      "denominator": 1,
+      "numerator": 2
+    }
+  }
+}

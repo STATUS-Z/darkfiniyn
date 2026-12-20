@@ -1,0 +1,19 @@
+{
+  "result": {
+    "exact_even_fixed_histogram": [
+      24024,
+      12864,
+      3024,
+      384,
+      24
+    ],
+    "inclusion_sum": 24024,
+    "signed_inclusion_terms": [
+      40320,
+      -20160,
+      4320,
+      -480,
+      24
+    ]
+  }
+}

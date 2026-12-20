@@ -1,0 +1,143 @@
+"""Typed contracts and bounded admission for exact friable counting."""
+
+from __future__ import annotations
+
+from typing import Literal, Self
+
+from pydantic import Field, model_validator
+
+from jacobian._models import StrictModel
+from jacobian.math.number_theory._models import BoundedInteger, _validation_error
+from jacobian.math.number_theory._prime_sieve import primes_through as _primes_through
+
+# Friable counting has two exact, result-sensitive execution regimes. The
+# materialized regime uses one bytearray for primality and one for friability.
+# The generated regime enumerates prime-exponent prefixes only when a
+# conservative prefix-box bound covers that one producer pass.
+MAX_FRIABLE_MATERIALIZED_X = 1_000_000
+MAX_FRIABLE_GENERATED_CUTOFF = 10_000
+_MAX_FRIABLE_MATERIALIZED_TOTAL_STEPS = 82_000_000
+_MAX_FRIABLE_MATERIALIZED_BYTES = 3_000_000
+_MAX_FRIABLE_GENERATED_TOTAL_NODES = 1_000_000
+# Sources are nonnegative and rejected at ``10**_MAX_FRIABLE_SOURCE_DIGITS`` or
+# above, so every admitted value carries at most this many decimal digits.
+_MAX_FRIABLE_SOURCE_DIGITS = 256
+_MAX_FRIABLE_SOURCE_ABS = 10**_MAX_FRIABLE_SOURCE_DIGITS
+
+type _FriableRegime = Literal["DIRECT", "MATERIALIZED", "GENERATED"]
+
+
+def _maximum_exponent(x: int, prime: int) -> int:
+    """Return the largest ``exponent`` with ``prime**exponent <= x``."""
+
+    exponent = 0
+    remaining = x
+    while remaining >= prime:
+        remaining //= prime
+        exponent += 1
+    return exponent
+
+
+def _plan_friable_count(x: int, y: int) -> tuple[_FriableRegime, tuple[int, ...]]:
+    """Validate and select one exact friable-count execution regime."""
+
+    if x < 0 or y < 0:
+        raise _validation_error(
+            "friable_count_sources_must_be_nonnegative",
+            "friable-count sources must be nonnegative",
+        )
+    if x >= _MAX_FRIABLE_SOURCE_ABS or y >= _MAX_FRIABLE_SOURCE_ABS:
+        raise _validation_error(
+            f"friable_count_sources_must_have_at_most_{_MAX_FRIABLE_SOURCE_DIGITS}_decimal_digits",
+            f"friable-count sources must have at most {_MAX_FRIABLE_SOURCE_DIGITS} decimal digits",
+        )
+    if x == 0 or y <= 1 or y >= x:
+        return "DIRECT", ()
+
+    # The materialized pass marks at most two harmonic series of multiples,
+    # plus one scan.
+    per_pass_steps = x * (2 * x.bit_length() + 1)
+    materialized_bytes = 2 * (x + 1) + x // 2
+    if (
+        x <= MAX_FRIABLE_MATERIALIZED_X
+        and per_pass_steps <= _MAX_FRIABLE_MATERIALIZED_TOTAL_STEPS
+        and materialized_bytes <= _MAX_FRIABLE_MATERIALIZED_BYTES
+    ):
+        return "MATERIALIZED", ()
+
+    if y > MAX_FRIABLE_GENERATED_CUTOFF:
+        raise _validation_error(
+            "generated_friable_counting_exceeds_the_admitted_prime_cutoff",
+            "generated friable counting exceeds the admitted prime cutoff",
+        )
+
+    primes = _primes_through(y)
+    nodes_per_pass = 1
+    prefix_box = 1
+    for prime in primes:
+        prefix_box *= _maximum_exponent(x, prime) + 1
+        nodes_per_pass += prefix_box
+        if nodes_per_pass > _MAX_FRIABLE_GENERATED_TOTAL_NODES:
+            raise _validation_error(
+                "generated_friable_counting_exceeds_the_search_node_budget",
+                "generated friable counting exceeds the search-node budget",
+            )
+    return "GENERATED", primes
+
+
+class FriableCountRequest(StrictModel):
+    """One exact bounded count of positive ``y``-friable integers through ``x``."""
+
+    x: BoundedInteger = Field(
+        description=(
+            "Canonical nonnegative inclusive source bound. Easy boundary cases may "
+            f"use up to {_MAX_FRIABLE_SOURCE_DIGITS} decimal digits; other cases must fit an exact counting "
+            "regime selected from the source-sensitive work bounds."
+        ),
+        examples=["100"],
+    )
+    y: BoundedInteger = Field(
+        description=(
+            "Canonical nonnegative inclusive prime-factor cutoff. Values zero and "
+            "one use the convention that only 1 is friable when x is positive."
+        ),
+        examples=["5"],
+    )
+
+
+class FriableCountResult(StrictModel):
+    """An exact friable count bound to its complete source pair."""
+
+    x: BoundedInteger
+    y: BoundedInteger
+    count: BoundedInteger
+
+    @model_validator(mode="after")
+    def require_structural_count(self) -> Self:
+        count = self.count
+        if count < 0:
+            raise _validation_error(
+                "friable_count_must_be_nonnegative", "friable count must be nonnegative"
+            )
+        return self
+
+    @classmethod
+    def _from_kernel(cls, request: FriableCountRequest, *, count: int) -> Self:
+        """Build one result after the admitted kernel established its count."""
+
+        return cls.model_construct(
+            x=request.x,
+            y=request.y,
+            count=count,
+        )
+
+
+__all__ = [
+    "MAX_FRIABLE_GENERATED_CUTOFF",
+    "MAX_FRIABLE_MATERIALIZED_X",
+    "_MAX_FRIABLE_SOURCE_ABS",
+    "_MAX_FRIABLE_SOURCE_DIGITS",
+    "FriableCountRequest",
+    "FriableCountResult",
+    "_plan_friable_count",
+]

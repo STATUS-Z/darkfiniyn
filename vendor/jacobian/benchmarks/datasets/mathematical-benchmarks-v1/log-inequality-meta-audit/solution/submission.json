@@ -1,0 +1,20 @@
+{
+  "result": {
+    "certificate": {
+      "comparison": "LESS_THAN",
+      "comparison_left": 104976,
+      "comparison_right": 279936,
+      "first_log_term": 2,
+      "lhs_reduction": "2+4*log_6(18)",
+      "x_squared": 6,
+      "y_squared": 6,
+      "z_squared": 12
+    },
+    "claim_status": "FALSE",
+    "counterexample_status": "VALID",
+    "evaluator_rubric_status": "CONSISTENT",
+    "evaluator_score": 0,
+    "instruction_compliance": "DOES_NOT_PROVE_REQUESTED_CLAIM",
+    "meta_evaluation_status": "REASONABLE"
+  }
+}

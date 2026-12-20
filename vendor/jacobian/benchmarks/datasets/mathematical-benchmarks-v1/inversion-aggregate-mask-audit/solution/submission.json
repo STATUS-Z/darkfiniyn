@@ -1,0 +1,16 @@
+{
+  "result": {
+    "complement_relation": "IMPLEMENTED_PLUS_INTENDED_EQUALS_PAIR_COUNT_PER_PERMUTATION",
+    "implemented_aggregate": 72,
+    "implemented_count": 6,
+    "intended_aggregate": 72,
+    "intended_count": 0,
+    "pair_count": 6,
+    "witness_permutation": [
+      0,
+      1,
+      2,
+      3
+    ]
+  }
+}

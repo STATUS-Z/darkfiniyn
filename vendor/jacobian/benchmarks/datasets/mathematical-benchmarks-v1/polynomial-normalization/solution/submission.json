@@ -1,0 +1,26 @@
+{
+  "result": {
+    "terms": [
+      {
+        "coefficient": {
+          "denominator": 1,
+          "numerator": 3
+        },
+        "exponents": [
+          1,
+          2
+        ]
+      },
+      {
+        "coefficient": {
+          "denominator": 1,
+          "numerator": 5
+        },
+        "exponents": [
+          0,
+          0
+        ]
+      }
+    ]
+  }
+}

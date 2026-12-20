@@ -1,0 +1,43 @@
+{
+  "result": {
+    "positive_definite_certificate": {
+      "leading_principal_determinants": [
+        {
+          "denominator": 9963,
+          "numerator": 677
+        },
+        {
+          "denominator": 3973775491503792,
+          "numerator": 287433193069
+        },
+        {
+          "denominator": 22493937150084208803802409483388,
+          "numerator": 101132075758440827932078631
+        },
+        {
+          "denominator": 58445640269186647439839741555766126973292800,
+          "numerator": 14537704811706282264449902718545782689
+        }
+      ]
+    },
+    "proof_mode": "SYLVESTER",
+    "scalar_replay": {
+      "c00_y": {
+        "denominator": 9917,
+        "numerator": 702
+      },
+      "m00": {
+        "denominator": 20438937,
+        "numerator": -1060
+      },
+      "objective": {
+        "denominator": 1417281,
+        "numerator": 1417280
+      },
+      "y0": {
+        "denominator": 2061,
+        "numerator": -146
+      }
+    }
+  }
+}

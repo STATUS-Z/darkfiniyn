@@ -1,0 +1,159 @@
+{
+    "public_notes": "The verifier replays the task-specific mathematical predicate from the submitted result. The finite certificate envelope permits polynomial degree at most 32 (at most 33 coefficients and 32 roots per polynomial), and rational integer components of absolute value at most 2^256-1 with positive denominators. This bounds at most 64 root evaluations of degree 32, with exact intermediate bit lengths bounded by the submitted component widths and degree; it is a construction task within this public envelope, not an enumeration of all counterexamples. Integer fields use exact JSON-number values: 2, 2.0, and 2e0 are equivalent. Numeric tokens are limited to 4300 characters, expanded integers to 4300 digits, and decimal exponents to [-4300,4300] before conversion, in addition to the tighter magnitude bounds above. The complete UTF-8 submission file, including whitespace, is limited to 16777216 bytes. Exact-number parsing also admits at most 67108864 cumulative numeric-storage charge bytes per JSON document, charging 256 + 8*(2*token characters + absolute decimal exponent) before each numeric conversion.",
+    "schema_definitions": {},
+    "schema_version": "1",
+    "submission_path": "/app/submission.json",
+    "submission_result": {
+        "additionalProperties": false,
+        "properties": {
+            "p_coefficients": {
+                "items": {
+                    "additionalProperties": false,
+                    "properties": {
+                        "denominator": {
+                            "maximum": 115792089237316195423570985008687907853269984665640564039457584007913129639935,
+                            "minimum": 1,
+                            "type": "integer"
+                        },
+                        "numerator": {
+                            "maximum": 115792089237316195423570985008687907853269984665640564039457584007913129639935,
+                            "minimum": -115792089237316195423570985008687907853269984665640564039457584007913129639935,
+                            "type": "integer"
+                        }
+                    },
+                    "required": [
+                        "numerator",
+                        "denominator"
+                    ],
+                    "type": "object"
+                },
+                "maxItems": 33,
+                "minItems": 3,
+                "type": "array"
+            },
+            "p_roots": {
+                "items": {
+                    "additionalProperties": false,
+                    "properties": {
+                        "denominator": {
+                            "maximum": 115792089237316195423570985008687907853269984665640564039457584007913129639935,
+                            "minimum": 1,
+                            "type": "integer"
+                        },
+                        "numerator": {
+                            "maximum": 115792089237316195423570985008687907853269984665640564039457584007913129639935,
+                            "minimum": -115792089237316195423570985008687907853269984665640564039457584007913129639935,
+                            "type": "integer"
+                        }
+                    },
+                    "required": [
+                        "numerator",
+                        "denominator"
+                    ],
+                    "type": "object"
+                },
+                "maxItems": 32,
+                "type": "array"
+            },
+            "q_coefficients": {
+                "items": {
+                    "additionalProperties": false,
+                    "properties": {
+                        "denominator": {
+                            "maximum": 115792089237316195423570985008687907853269984665640564039457584007913129639935,
+                            "minimum": 1,
+                            "type": "integer"
+                        },
+                        "numerator": {
+                            "maximum": 115792089237316195423570985008687907853269984665640564039457584007913129639935,
+                            "minimum": -115792089237316195423570985008687907853269984665640564039457584007913129639935,
+                            "type": "integer"
+                        }
+                    },
+                    "required": [
+                        "numerator",
+                        "denominator"
+                    ],
+                    "type": "object"
+                },
+                "maxItems": 33,
+                "minItems": 2,
+                "type": "array"
+            },
+            "q_roots": {
+                "items": {
+                    "additionalProperties": false,
+                    "properties": {
+                        "denominator": {
+                            "maximum": 115792089237316195423570985008687907853269984665640564039457584007913129639935,
+                            "minimum": 1,
+                            "type": "integer"
+                        },
+                        "numerator": {
+                            "maximum": 115792089237316195423570985008687907853269984665640564039457584007913129639935,
+                            "minimum": -115792089237316195423570985008687907853269984665640564039457584007913129639935,
+                            "type": "integer"
+                        }
+                    },
+                    "required": [
+                        "numerator",
+                        "denominator"
+                    ],
+                    "type": "object"
+                },
+                "maxItems": 32,
+                "type": "array"
+            },
+            "x1": {
+                "additionalProperties": false,
+                "properties": {
+                    "denominator": {
+                        "maximum": 115792089237316195423570985008687907853269984665640564039457584007913129639935,
+                        "minimum": 1,
+                        "type": "integer"
+                    },
+                    "numerator": {
+                        "maximum": 115792089237316195423570985008687907853269984665640564039457584007913129639935,
+                        "minimum": -115792089237316195423570985008687907853269984665640564039457584007913129639935,
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "numerator",
+                    "denominator"
+                ],
+                "type": "object"
+            },
+            "x2": {
+                "additionalProperties": false,
+                "properties": {
+                    "denominator": {
+                        "maximum": 115792089237316195423570985008687907853269984665640564039457584007913129639935,
+                        "minimum": 1,
+                        "type": "integer"
+                    },
+                    "numerator": {
+                        "maximum": 115792089237316195423570985008687907853269984665640564039457584007913129639935,
+                        "minimum": -115792089237316195423570985008687907853269984665640564039457584007913129639935,
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "numerator",
+                    "denominator"
+                ],
+                "type": "object"
+            }
+        },
+        "required": [
+            "p_coefficients",
+            "q_coefficients",
+            "p_roots",
+            "q_roots",
+            "x1",
+            "x2"
+        ],
+        "type": "object"
+    },
+    "task_id": "jacobian/polynomial-tail-counterexample"
+}

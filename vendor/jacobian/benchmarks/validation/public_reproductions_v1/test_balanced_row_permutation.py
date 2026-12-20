@@ -1,0 +1,108 @@
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+from benchmarks.validation.public_reproductions_v1._fixtures import (
+    _prepare_case,
+    _write_json,
+)
+from benchmarks.validation.public_reproductions_v1._verifier import _run_verifier
+
+TASK = "balanced-row-permutation"
+
+
+def _case(tmp_path: Path) -> tuple[Path, Path, Path]:
+    return _prepare_case(tmp_path, TASK, "computed")
+
+
+def _rewrite(app: Path, submission: dict[str, object]) -> None:
+    _write_json(app / "submission.json", {"result": submission["result"]})
+
+
+def test_reference_passes(tmp_path: Path) -> None:
+    task, app, logs = _case(tmp_path)
+    assert _run_verifier(task, app, logs).reward == 1.0
+
+
+def test_alternative_column_order_passes(tmp_path: Path) -> None:
+    task, app, logs = _case(tmp_path)
+    submission = json.loads((app / "submission.json").read_text())
+    result = submission["result"]
+    order = [5, 4, 3, 2, 1, 0]
+    result["row_permutations"] = [
+        [row[index] for index in order] for row in result["row_permutations"]
+    ]
+    result["balanced_matrix"] = [
+        [row[index] for index in order] for row in result["balanced_matrix"]
+    ]
+    result["column_layers"] = [result["column_layers"][index] for index in order]
+    _rewrite(app, submission)
+    assert _run_verifier(task, app, logs).reward == 1.0
+
+
+def test_reused_source_position_is_rejected(tmp_path: Path) -> None:
+    task, app, logs = _case(tmp_path)
+    submission = json.loads((app / "submission.json").read_text())
+    submission["result"]["row_permutations"][0][1] = submission["result"][
+        "row_permutations"
+    ][0][0]
+    _rewrite(app, submission)
+    assert _run_verifier(task, app, logs).reward == 0.0
+
+
+def test_unbalanced_column_is_rejected(tmp_path: Path) -> None:
+    task, app, logs = _case(tmp_path)
+    submission = json.loads((app / "submission.json").read_text())
+    submission["result"]["column_layers"][0][0]["symbol"] = 2
+    _rewrite(app, submission)
+    assert _run_verifier(task, app, logs).reward == 0.0
+
+
+def test_matrix_layer_mismatch_is_rejected(tmp_path: Path) -> None:
+    task, app, logs = _case(tmp_path)
+    submission = json.loads((app / "submission.json").read_text())
+    submission["result"]["balanced_matrix"][3][2] = 4
+    _rewrite(app, submission)
+    assert _run_verifier(task, app, logs).reward == 0.0
+
+
+def test_boolean_row_position_is_rejected(tmp_path: Path) -> None:
+    task, app, logs = _case(tmp_path)
+    submission = json.loads((app / "submission.json").read_text())
+    submission["result"]["row_permutations"][0][:2] = [False, True]
+    _rewrite(app, submission)
+    assert _run_verifier(task, app, logs).reward == 0.0
+
+
+def test_unused_evidence_file_does_not_affect_reward(tmp_path: Path) -> None:
+    task, app, logs = _case(tmp_path)
+    (app / "evidence").mkdir(exist_ok=True)
+    (app / "evidence" / "answer.txt").write_text("column row source position exactly\n")
+    assert _run_verifier(task, app, logs).reward == 1.0
+
+
+def test_missing_visible_input_fails_closed(tmp_path: Path) -> None:
+    task, app, logs = _case(tmp_path)
+    (app / "input.json").unlink()
+    result = _run_verifier(task, app, logs)
+    assert result.details["correctness"] == 0.0
+    assert result.details["input_integrity"] == 0.0
+    assert result.reward == 0.0
+
+
+def test_undeclared_witness_key_is_rejected(tmp_path: Path) -> None:
+    task, app, logs = _case(tmp_path)
+    submission = json.loads((app / "submission.json").read_text())
+    submission["witness"] = [
+        {"path": "evidence/answer.txt", "sha256": "sha256:" + "0" * 64}
+    ]
+    _write_json(app / "submission.json", submission)
+    assert _run_verifier(task, app, logs).reward == 0.0
+
+
+def test_result_only_submission_is_accepted(tmp_path: Path) -> None:
+    task, app, logs = _case(tmp_path)
+    submission = json.loads((app / "submission.json").read_text())
+    _rewrite(app, submission)
+    assert _run_verifier(task, app, logs).reward == 1.0

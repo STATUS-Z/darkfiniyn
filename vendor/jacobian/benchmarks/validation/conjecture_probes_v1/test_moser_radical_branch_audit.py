@@ -1,0 +1,81 @@
+from __future__ import annotations
+
+import json
+import shutil
+from pathlib import Path
+
+from benchmarks.validation._solution import run_solution
+from benchmarks.validation._verifier_child import run_verifier_in_child
+
+ROOT = Path(__file__).parents[3]
+TASK = ROOT / "benchmarks/datasets/conjecture-probes-v1/moser-radical-branch-audit"
+
+
+def case(tmp_path):
+    app, logs = tmp_path / "app", tmp_path / "logs"
+    app.mkdir(parents=True)
+    logs.mkdir(parents=True)
+    shutil.copy2(TASK / "environment/input.json", app / "input.json")
+    run_solution(TASK, app)
+    return app, logs, json.loads((app / "submission.json").read_text())
+
+
+def write(app, submission):
+    (app / "submission.json").write_text(
+        json.dumps({"result": submission["result"]}) + "\n"
+    )
+
+
+def run(app, logs):
+    output = run_verifier_in_child(task=TASK, app=app, logs=logs)
+    if hasattr(output, "details"):
+        return {"reward": output.reward, **output.details}
+    return output
+
+
+def test_oracle_passes(tmp_path):
+    app, logs, _ = case(tmp_path)
+    result = run(app, logs)
+    assert result["correctness"] == 1.0
+    assert result["reward"] == 1.0
+    assert json.loads((logs / "reward.json").read_text()) == {"reward": 1.0}
+    assert "correctness" in json.loads((logs / "reward-details.json").read_text())
+
+
+def test_unordered_pair_and_edge_representations_pass(tmp_path):
+    app, logs, submission = case(tmp_path)
+    submission["result"]["corrupted_pair_table"].reverse()
+    submission["result"]["corrected_pair_table"].reverse()
+    for table_name in ("corrupted_pair_table", "corrected_pair_table"):
+        for row in submission["result"][table_name]:
+            row["pair"].reverse()
+    submission["result"]["false_claimed_edges"].reverse()
+    submission["result"]["corrected_edges"].reverse()
+    for name in ("false_claimed_edges", "corrected_edges"):
+        for edge in submission["result"][name]:
+            edge.reverse()
+    write(app, submission)
+    assert run(app, logs)["reward"] == 1.0
+
+
+def test_sign_erasure_and_incomplete_pair_audit_fail(tmp_path):
+    app, logs, submission = case(tmp_path)
+    submission["result"]["false_claimed_edges"] = []
+    write(app, submission)
+    assert run(app, logs)["correctness"] == 0.0
+    app, logs, submission = case(tmp_path / "pair")
+    submission["result"]["corrupted_pair_table"].pop()
+    write(app, submission)
+    assert run(app, logs)["reward"] == 0.0
+
+
+def test_unused_evidence_and_malformed_json_fail_closed(tmp_path):
+    app, logs, _ = case(tmp_path)
+    (app / "evidence").mkdir(exist_ok=True)
+    (app / "evidence/answer.json").write_text("tampered\n")
+    result = run(app, logs)
+    assert result["correctness"] == 1.0
+    assert result["reward"] == 1.0
+    app, logs, _ = case(tmp_path / "json")
+    (app / "submission.json").write_text('{"x":NaN}\n')
+    assert run(app, logs)["reward"] == 0.0

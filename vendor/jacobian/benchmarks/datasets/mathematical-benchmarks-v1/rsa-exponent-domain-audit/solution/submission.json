@@ -1,0 +1,49 @@
+{
+  "result": {
+    "diagnosis": {
+      "missing_domain": "C_CONGRUENT_ZERO_MOD_P",
+      "unsafe_step": "NEGATIVE_POWER_REQUIRES_UNIT"
+    },
+    "domain_split": [
+      "gcd(C,p)=1",
+      "p|C"
+    ],
+    "finite_testing_role": "SANITY_ONLY_NOT_UNIVERSAL_PROOF",
+    "nonunit_branch": {
+      "condition": "p|C",
+      "d_p_positive": true,
+      "d_positive": true,
+      "residues": [
+        0,
+        0
+      ]
+    },
+    "nonunit_witness": {
+      "C": 22,
+      "d": 7,
+      "d_p": 7,
+      "left_residue": 0,
+      "p": 11,
+      "right_residue": 0
+    },
+    "remainder_bounds": {
+      "lower": 1,
+      "reason": "COPRIMALITY_EXCLUDES_ZERO_REMAINDER",
+      "upper": "p-2"
+    },
+    "unit_branch": {
+      "condition": "gcd(C,p)=1",
+      "identity": "C^d=C^d_p*(C^(p-1))^k",
+      "quotient_bound": "k>=0",
+      "quotient_relation": "d=d_p+k*(p-1)"
+    },
+    "unit_witness": {
+      "C": 2,
+      "d": 7,
+      "d_p": 7,
+      "left_residue": 7,
+      "p": 11,
+      "right_residue": 7
+    }
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "result": {
+      "additionalProperties": false,
+      "properties": {
+        "assignment": {
+          "additionalProperties": false,
+          "properties": {
+            "a": {
+              "type": "boolean"
+            },
+            "b": {
+              "type": "boolean"
+            },
+            "c": {
+              "type": "boolean"
+            },
+            "d": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "a",
+            "b",
+            "c",
+            "d"
+          ],
+          "type": "object"
+        },
+        "status": {
+          "enum": [
+            "SATISFIABLE",
+            "UNSATISFIABLE"
+          ]
+        }
+      },
+      "required": [
+        "status",
+        "assignment"
+      ],
+      "type": "object"
+    }
+  },
+  "required": [
+    "result"
+  ],
+  "type": "object"
+}

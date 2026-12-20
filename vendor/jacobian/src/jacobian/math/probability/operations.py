@@ -1,0 +1,959 @@
+"""Exact native operations for finite rational probability."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from fractions import Fraction
+from math import gcd
+from typing import Any, Literal
+
+from jacobian._exact import CanonicalRational, require_bounded_rational
+from jacobian.canonical import format_canonical_integer
+from jacobian.catalog.models import (
+    OperationDomainValidationError,
+    OperationResourceAdmissionError,
+)
+from jacobian.math.number_theory.number_fields import GaussianRational
+from jacobian.math.probability._compound_poisson import compound_poisson_cumulant_prefix
+from jacobian.math.probability._distribution import (
+    MAX_FINITE_CONVOLUTION_OUTPUT_ATOMS,
+    MAX_FINITE_CONVOLUTION_PAIRS,
+    MAX_FINITE_CONVOLUTION_POWER,
+    MAX_FINITE_DISTRIBUTION_ATOMS,
+    MAX_FINITE_INPUT_ATOMS,
+    FiniteConditionalContribution,
+    FiniteConditionResult,
+    FiniteConvolutionContribution,
+    FiniteConvolutionPeakResult,
+    FiniteConvolutionPowerResult,
+    FiniteConvolutionResult,
+    FiniteDistributionAtom,
+    FiniteEventProbabilityResult,
+    FinitePushforwardContribution,
+    FinitePushforwardMapEntry,
+    FinitePushforwardResult,
+    FiniteRationalDistribution,
+    FiniteRawMomentContribution,
+    FiniteRawMomentResult,
+    _bounded_raw_moment_power,
+    _power_at_most,
+    require_input_distribution,
+)
+from jacobian.math.probability._gaussian import (
+    GAUSSIAN_RESULT_DIGIT_SAFETY_MARGIN,
+    MAX_GAUSSIAN_EXPANSION_PATHS,
+    MAX_GAUSSIAN_MOMENT_ORDER,
+    MAX_GAUSSIAN_RESULT_RATIONAL_DIGITS,
+    GaussianMomentContraction,
+    GaussianPolynomial,
+    GaussianPolynomialMomentResult,
+)
+from jacobian.math.probability._gaussian_moments import gaussian_univariate_moment
+from jacobian.math.probability._models import (
+    MAX_INPUT_RATIONAL_DIGITS,
+    MAX_RESULT_RATIONAL_DIGITS,
+    _require_bounded_fraction,
+    _require_strictly_increasing,
+)
+
+MAX_CONVOLUTION_POWER_COEFFICIENT_PRODUCTS = 50_000_000
+
+
+@dataclass(frozen=True)
+class _PowerProduct:
+    target: Literal["accumulator", "base"]
+    left_terms: int
+    right_terms: int
+
+
+@dataclass(frozen=True)
+class _ConvolutionPowerPlan:
+    positions: tuple[int, ...]
+    weights: tuple[int, ...]
+    origin: Fraction
+    step: Fraction
+    powered_probability_denominator: int
+    exponent: int
+    products: tuple[_PowerProduct, ...]
+
+
+@dataclass(frozen=True)
+class _RawMomentPlan:
+    powered_values: tuple[Fraction, ...]
+    contributions: tuple[Fraction, ...]
+    total: Fraction
+
+
+def _wire(value: Any) -> CanonicalRational:
+    return CanonicalRational(
+        num=int(value.p),
+        den=int(value.q),
+    )
+
+
+def _fraction_wire(value: Fraction) -> CanonicalRational:
+    return CanonicalRational(num=value.numerator, den=value.denominator)
+
+
+def _fmpq(value: CanonicalRational) -> Any:
+    from flint import fmpq
+
+    fraction = value.as_fraction()
+    return fmpq(fraction.numerator, fraction.denominator)
+
+
+def _complex_wire(value: tuple[Any, Any]) -> GaussianRational:
+    return GaussianRational(real=_wire(value[0]), imaginary=_wire(value[1]))
+
+
+def _support_values(distribution: FiniteRationalDistribution) -> tuple[Fraction, ...]:
+    """Return canonical support. The carrier already validated the law."""
+
+    return tuple(atom.value.as_fraction() for atom in distribution.atoms)
+
+
+def _require_atom_envelope(
+    count: int,
+    *,
+    limit: int,
+    location: tuple[str, ...],
+    code: str,
+    message: str,
+) -> None:
+    if count > limit:
+        raise OperationDomainValidationError(
+            location=location,
+            code=code,
+            message=message,
+        )
+
+
+def _admit_distribution(
+    atoms: tuple[FiniteDistributionAtom, ...],
+    *,
+    require_canonical: bool,
+    enforce_input_bounds: bool = False,
+) -> tuple[Fraction, ...]:
+    try:
+        return require_input_distribution(
+            atoms,
+            require_canonical=require_canonical,
+            max_digits=MAX_INPUT_RATIONAL_DIGITS if enforce_input_bounds else None,
+        )
+    except ValueError as exc:
+        raise OperationDomainValidationError(
+            location=("atoms",),
+            code="probability.distribution.admission",
+            message=str(exc),
+        ) from exc
+
+
+def _admit_event(
+    distribution: FiniteRationalDistribution,
+    event_values: tuple[CanonicalRational, ...],
+    *,
+    require_positive: bool,
+) -> tuple[tuple[FiniteDistributionAtom, ...], Fraction]:
+    _admit_distribution(distribution.atoms, require_canonical=True)
+    _require_atom_envelope(
+        len(event_values),
+        limit=MAX_FINITE_INPUT_ATOMS,
+        location=("event_values",),
+        code="probability.event.atom_bound",
+        message=(
+            "finite-event operations accept at most "
+            f"{MAX_FINITE_INPUT_ATOMS} selected atoms"
+        ),
+    )
+    support = set(_support_values(distribution))
+    try:
+        event = _require_strictly_increasing(event_values, label="finite event values")
+        for value in event_values:
+            require_bounded_rational(
+                value,
+                max_digits=MAX_RESULT_RATIONAL_DIGITS,
+                label="finite event value",
+            )
+        if not set(event).issubset(support):
+            raise ValueError("finite event values must belong to the distribution")
+        selected = set(event)
+        selected_atoms = tuple(
+            atom for atom in distribution.atoms if atom.value.as_fraction() in selected
+        )
+        event_mass = sum(
+            (atom.probability.as_fraction() for atom in selected_atoms), Fraction()
+        )
+        _require_bounded_fraction(
+            event_mass,
+            max_digits=MAX_RESULT_RATIONAL_DIGITS,
+            label="finite event probability",
+        )
+        if require_positive and event_mass <= 0:
+            raise ValueError("conditioning requires a positive-mass finite event")
+        return selected_atoms, event_mass
+    except ValueError as exc:
+        raise OperationDomainValidationError(
+            location=("event_values",),
+            code="probability.event.admission",
+            message=str(exc),
+        ) from exc
+
+
+def _admit_pushforward(
+    distribution: FiniteRationalDistribution,
+    mapping: tuple[FinitePushforwardMapEntry, ...],
+) -> None:
+    _admit_distribution(distribution.atoms, require_canonical=True)
+    _require_atom_envelope(
+        len(distribution.atoms),
+        limit=MAX_FINITE_INPUT_ATOMS,
+        location=("mapping",),
+        code="probability.pushforward.atom_bound",
+        message=(
+            "finite pushforward exceeds the "
+            f"{MAX_FINITE_INPUT_ATOMS}-contribution ledger bound"
+        ),
+    )
+    source_values = _support_values(distribution)
+    try:
+        mapping_sources = tuple(item.source.as_fraction() for item in mapping)
+        if mapping_sources != source_values:
+            raise ValueError(
+                "pushforward mapping must cover each source atom in canonical order"
+            )
+        aggregated: dict[Fraction, Fraction] = {}
+        for atom, item in zip(distribution.atoms, mapping, strict=True):
+            require_bounded_rational(
+                item.source,
+                max_digits=MAX_RESULT_RATIONAL_DIGITS,
+                label="pushforward source",
+            )
+            require_bounded_rational(
+                item.target,
+                max_digits=MAX_RESULT_RATIONAL_DIGITS,
+                label="pushforward target",
+            )
+            target = item.target.as_fraction()
+            aggregated[target] = (
+                aggregated.get(target, Fraction()) + atom.probability.as_fraction()
+            )
+        for target, probability in aggregated.items():
+            _require_bounded_fraction(
+                target,
+                max_digits=MAX_RESULT_RATIONAL_DIGITS,
+                label="pushforward target",
+            )
+            _require_bounded_fraction(
+                probability,
+                max_digits=MAX_RESULT_RATIONAL_DIGITS,
+                label="pushforward probability",
+            )
+    except ValueError as exc:
+        raise OperationDomainValidationError(
+            location=("mapping",),
+            code="probability.pushforward.admission",
+            message=str(exc),
+        ) from exc
+
+
+_MAX_RESULT_RATIONAL_VALUE = 10**MAX_RESULT_RATIONAL_DIGITS - 1
+
+
+def _lcm_within_result_digits(
+    left: int,
+    right: int,
+    *,
+    location: tuple[str, ...],
+    code: str,
+    message: str,
+) -> int:
+    """Fold one positive integer into an LCM without exceeding the result height."""
+
+    # Divide before multiplying so a rejected LCM is never materialized.  This
+    # matters for a large source support whose pairwise-coprime denominators
+    # would otherwise allocate an over-budget intermediate before the guard.
+    reduced_left = left // gcd(left, right)
+    if reduced_left > _MAX_RESULT_RATIONAL_VALUE // right:
+        raise OperationDomainValidationError(
+            location=location,
+            code=code,
+            message=message,
+        )
+    return reduced_left * right
+
+
+def _plan_raw_moment(
+    atoms: tuple[FiniteDistributionAtom, ...], order: int
+) -> _RawMomentPlan:
+    """Admit exact growth once and retain the bounded arithmetic ledger."""
+
+    powered_values: list[Fraction] = []
+    contributions: list[Fraction] = []
+    aggregate_denominator = 1
+    for index, atom in enumerate(atoms):
+        value = atom.value.as_fraction()
+        probability = atom.probability.as_fraction()
+        powered = _bounded_raw_moment_power(value, order)
+        if powered is None:
+            raise OperationResourceAdmissionError(
+                location=("atoms", index, "value"),
+                code="probability.raw_moment.power_height_bound",
+                message=(
+                    "raw-moment powered values exceed the "
+                    f"{MAX_RESULT_RATIONAL_DIGITS}-digit result bound"
+                ),
+            )
+        contribution = probability * powered
+        try:
+            _require_bounded_fraction(
+                contribution,
+                max_digits=MAX_RESULT_RATIONAL_DIGITS,
+                label="raw-moment contribution",
+            )
+        except ValueError as exc:
+            raise OperationResourceAdmissionError(
+                location=("atoms", index),
+                code="probability.raw_moment.contribution_height_bound",
+                message=str(exc),
+            ) from exc
+        aggregate_denominator = _lcm_within_result_digits(
+            aggregate_denominator,
+            contribution.denominator,
+            location=("atoms",),
+            code="probability.raw_moment.aggregate_lcm_bound",
+            message=(
+                "raw-moment aggregate denominator exceeds the "
+                f"{MAX_RESULT_RATIONAL_DIGITS}-digit result bound"
+            ),
+        )
+        powered_values.append(powered)
+        contributions.append(contribution)
+
+    total = sum(contributions, Fraction())
+    try:
+        _require_bounded_fraction(
+            total,
+            max_digits=MAX_RESULT_RATIONAL_DIGITS,
+            label="raw-moment result",
+        )
+    except ValueError as exc:
+        raise OperationResourceAdmissionError(
+            location=("atoms", "order"),
+            code="probability.raw_moment.result_height_bound",
+            message=str(exc),
+        ) from exc
+    return _RawMomentPlan(
+        powered_values=tuple(powered_values),
+        contributions=tuple(contributions),
+        total=total,
+    )
+
+
+def _power_products(base_degree: int, exponent: int) -> tuple[_PowerProduct, ...]:
+    """Plan the accumulator multiplies and base squares, including their dense operand sizes."""
+
+    result_degree = 0
+    powered_degree = base_degree
+    remaining = exponent
+    products: list[_PowerProduct] = []
+    while remaining:
+        if remaining & 1:
+            products.append(
+                _PowerProduct("accumulator", result_degree + 1, powered_degree + 1)
+            )
+            result_degree += powered_degree
+        remaining >>= 1
+        if remaining:
+            products.append(
+                _PowerProduct("base", powered_degree + 1, powered_degree + 1)
+            )
+            powered_degree *= 2
+    return tuple(products)
+
+
+def _plan_convolution_power(
+    distribution: FiniteRationalDistribution,
+    exponent: int,
+    *,
+    validate_profile_values: bool = True,
+) -> _ConvolutionPowerPlan:
+    _admit_distribution(distribution.atoms, require_canonical=True)
+    if type(exponent) is not int or not 1 <= exponent <= MAX_FINITE_CONVOLUTION_POWER:
+        raise OperationDomainValidationError(
+            location=("exponent",),
+            code="probability.convolution_power.exponent_bound",
+            message=(
+                "convolution exponent must be between 1 and "
+                f"{MAX_FINITE_CONVOLUTION_POWER}"
+            ),
+        )
+    values = _support_values(distribution)
+    positive = tuple(
+        (value, atom.probability.as_fraction())
+        for value, atom in zip(values, distribution.atoms, strict=True)
+        if atom.probability.as_fraction()
+    )
+    origin = positive[0][0]
+    value_denominator = 1
+    for value, _ in positive[1:]:
+        value_denominator = _lcm_within_result_digits(
+            value_denominator,
+            (value - origin).denominator,
+            location=("distribution",),
+            code="probability.convolution_power.height_bound",
+            message=(
+                "convolution-power lattice denominators exceed the "
+                f"{MAX_RESULT_RATIONAL_DIGITS}-digit result bound"
+            ),
+        )
+    offsets = tuple(int((value - origin) * value_denominator) for value, _ in positive)
+    lattice_gcd = 0
+    for offset in offsets[1:]:
+        lattice_gcd = gcd(lattice_gcd, offset)
+    lattice_gcd = max(1, lattice_gcd)
+    positions = tuple(offset // lattice_gcd for offset in offsets)
+    step = Fraction(lattice_gcd, value_denominator)
+
+    probability_denominator = 1
+    for _, probability in positive:
+        probability_denominator = _lcm_within_result_digits(
+            probability_denominator,
+            probability.denominator,
+            location=("distribution",),
+            code="probability.convolution_power.height_bound",
+            message=(
+                "convolution-power probabilities exceed the "
+                f"{MAX_RESULT_RATIONAL_DIGITS}-digit result bound"
+            ),
+        )
+    weights = tuple(
+        probability.numerator * (probability_denominator // probability.denominator)
+        for _, probability in positive
+    )
+    degree = positions[-1] * exponent
+    output_slots = degree + 1
+    if output_slots > MAX_FINITE_DISTRIBUTION_ATOMS:
+        raise OperationDomainValidationError(
+            location=("distribution", "exponent"),
+            code="probability.convolution_power.support_bound",
+            message=(
+                "convolution power can occupy at most "
+                f"{MAX_FINITE_DISTRIBUTION_ATOMS} lattice positions"
+            ),
+        )
+
+    schedule = _power_products(positions[-1], exponent)
+    products = sum(step.left_terms * step.right_terms for step in schedule)
+    if products > MAX_CONVOLUTION_POWER_COEFFICIENT_PRODUCTS:
+        raise OperationDomainValidationError(
+            location=("distribution", "exponent"),
+            code="probability.convolution_power.work_bound",
+            message=(
+                "convolution power exceeds the "
+                f"{MAX_CONVOLUTION_POWER_COEFFICIENT_PRODUCTS:,}-product work bound"
+            ),
+        )
+
+    denominator_limit = 10**MAX_RESULT_RATIONAL_DIGITS - 1
+    powered_probability_denominator = _power_at_most(
+        probability_denominator,
+        exponent,
+        denominator_limit,
+    )
+    if powered_probability_denominator is None:
+        raise OperationDomainValidationError(
+            location=("distribution", "exponent"),
+            code="probability.convolution_power.height_bound",
+            message=(
+                "convolution-power probabilities exceed the "
+                f"{MAX_RESULT_RATIONAL_DIGITS}-digit result bound"
+            ),
+        )
+    minimum_value = origin * exponent
+    if validate_profile_values:
+        try:
+            for index in range(output_slots):
+                _require_bounded_fraction(
+                    minimum_value + step * index,
+                    max_digits=MAX_RESULT_RATIONAL_DIGITS,
+                    label="convolution-power atom",
+                )
+        except ValueError as exc:
+            raise OperationDomainValidationError(
+                location=("distribution", "exponent"),
+                code="probability.convolution_power.height_bound",
+                message=str(exc),
+            ) from exc
+
+    return _ConvolutionPowerPlan(
+        positions=positions,
+        weights=weights,
+        origin=origin,
+        step=step,
+        powered_probability_denominator=powered_probability_denominator,
+        exponent=exponent,
+        products=schedule,
+    )
+
+
+def _admit_gaussian_polynomial_moment(
+    polynomial: GaussianPolynomial, order: int
+) -> int:
+    """Admit the complete expansion and exact-result envelope."""
+    if type(order) is not int or not 0 <= order <= MAX_GAUSSIAN_MOMENT_ORDER:
+        raise ValueError(
+            f"Gaussian moment order must be between 0 and {MAX_GAUSSIAN_MOMENT_ORDER}"
+        )
+    expansion_paths: int = len(polynomial.terms) ** order
+    if expansion_paths > MAX_GAUSSIAN_EXPANSION_PATHS:
+        raise OperationDomainValidationError(
+            location=("polynomial", "order"),
+            code="probability.gaussian.expansion_path_bound",
+            message=(
+                "Gaussian polynomial power exceeds the "
+                f"{MAX_GAUSSIAN_EXPANSION_PATHS}-path expansion bound"
+            ),
+        )
+    components = tuple(
+        component
+        for term in polynomial.terms
+        for component in (term.coefficient.real, term.coefficient.imaginary)
+    )
+    distinct_denominator_digits = sum(
+        len(format_canonical_integer(denominator))
+        for denominator in {component.den for component in components}
+    )
+    maximum_numerator_digits = max(
+        len(format_canonical_integer(component.num)) for component in components
+    )
+    result_digit_bound = (
+        order * (distinct_denominator_digits + maximum_numerator_digits)
+        + len(str(max(1, expansion_paths)))
+        + GAUSSIAN_RESULT_DIGIT_SAFETY_MARGIN
+    )
+    if result_digit_bound > MAX_GAUSSIAN_RESULT_RATIONAL_DIGITS:
+        raise OperationDomainValidationError(
+            location=("polynomial", "order"),
+            code="probability.gaussian.result_digit_bound",
+            message=(
+                "Gaussian polynomial coefficient denominators can exceed the "
+                f"{MAX_GAUSSIAN_RESULT_RATIONAL_DIGITS}-digit result bound"
+            ),
+        )
+    return expansion_paths
+
+
+def _distribution(values: dict[Fraction, Any]) -> FiniteRationalDistribution:
+    return FiniteRationalDistribution(
+        atoms=tuple(
+            FiniteDistributionAtom(
+                value=CanonicalRational(
+                    num=value.numerator,
+                    den=value.denominator,
+                ),
+                probability=_wire(probability),
+            )
+            for value, probability in sorted(values.items())
+        )
+    )
+
+
+def raw_moment(
+    atoms: tuple[FiniteDistributionAtom, ...], order: int
+) -> FiniteRawMomentResult:
+    if type(order) is not int or not 0 <= order <= 128:
+        raise ValueError("raw moment order must be between 0 and 128")
+    _require_atom_envelope(
+        len(atoms),
+        limit=MAX_FINITE_INPUT_ATOMS,
+        location=("atoms",),
+        code="probability.raw_moment.atom_bound",
+        message=(
+            f"finite raw moments accept at most {MAX_FINITE_INPUT_ATOMS} source atoms"
+        ),
+    )
+    _admit_distribution(atoms, require_canonical=False)
+    plan = _plan_raw_moment(atoms, order)
+    contributions: list[FiniteRawMomentContribution] = []
+    for atom, powered, contribution in zip(
+        atoms, plan.powered_values, plan.contributions, strict=True
+    ):
+        contributions.append(
+            FiniteRawMomentContribution(
+                value=atom.value,
+                probability=atom.probability,
+                powered_value=_fraction_wire(powered),
+                contribution=_fraction_wire(contribution),
+            )
+        )
+    return FiniteRawMomentResult._from_kernel(
+        order=order,
+        moment=_fraction_wire(plan.total),
+        contributions=tuple(contributions),
+    )
+
+
+def event_probability(
+    distribution: FiniteRationalDistribution,
+    event_values: tuple[CanonicalRational, ...],
+) -> FiniteEventProbabilityResult:
+    selected, total = _admit_event(distribution, event_values, require_positive=False)
+    return FiniteEventProbabilityResult._from_kernel(
+        event_probability=_fraction_wire(total),
+        selected_atoms=selected,
+    )
+
+
+def condition(
+    distribution: FiniteRationalDistribution,
+    event_values: tuple[CanonicalRational, ...],
+) -> FiniteConditionResult:
+    selected, event_probability = _admit_event(
+        distribution, event_values, require_positive=True
+    )
+    contributions = tuple(
+        FiniteConditionalContribution(
+            value=atom.value,
+            source_probability=atom.probability,
+            conditioned_probability=_fraction_wire(
+                atom.probability.as_fraction() / event_probability
+            ),
+        )
+        for atom in selected
+    )
+    return FiniteConditionResult._from_kernel(
+        event_probability=_fraction_wire(event_probability),
+        distribution=FiniteRationalDistribution(
+            atoms=tuple(
+                FiniteDistributionAtom(
+                    value=item.value,
+                    probability=item.conditioned_probability,
+                )
+                for item in contributions
+            )
+        ),
+        contributions=contributions,
+    )
+
+
+def pushforward(
+    distribution: FiniteRationalDistribution,
+    mapping: tuple[FinitePushforwardMapEntry, ...],
+) -> FinitePushforwardResult:
+    from flint import fmpq
+
+    _admit_pushforward(distribution, mapping)
+    aggregated: dict[Fraction, Any] = {}
+    contributions: list[FinitePushforwardContribution] = []
+    for atom, mapping_entry in zip(
+        distribution.atoms,
+        mapping,
+        strict=True,
+    ):
+        target = mapping_entry.target.as_fraction()
+        probability = _fmpq(atom.probability)
+        aggregated[target] = aggregated.get(target, fmpq(0)) + probability
+        contributions.append(
+            FinitePushforwardContribution(
+                source=atom.value,
+                target=mapping_entry.target,
+                probability=atom.probability,
+            )
+        )
+    return FinitePushforwardResult._from_kernel(
+        distribution=_distribution(aggregated),
+        contributions=tuple(contributions),
+    )
+
+
+def convolution(
+    left: FiniteRationalDistribution,
+    right: FiniteRationalDistribution,
+) -> FiniteConvolutionResult:
+    _admit_distribution(left.atoms, require_canonical=True)
+    _admit_distribution(right.atoms, require_canonical=True)
+    if len(left.atoms) * len(right.atoms) > MAX_FINITE_CONVOLUTION_PAIRS:
+        raise OperationDomainValidationError(
+            location=("left", "right"),
+            code="probability.convolution.pair_bound",
+            message=(
+                f"finite convolution exceeds the {MAX_FINITE_CONVOLUTION_PAIRS}-pair bound"
+            ),
+        )
+    aggregated: dict[Fraction, Fraction] = {}
+    contributions: list[FiniteConvolutionContribution] = []
+    try:
+        for left_atom in left.atoms:
+            for right_atom in right.atoms:
+                value = left_atom.value.as_fraction() + right_atom.value.as_fraction()
+                probability = (
+                    left_atom.probability.as_fraction()
+                    * right_atom.probability.as_fraction()
+                )
+                aggregated[value] = aggregated.get(value, Fraction()) + probability
+                if len(aggregated) > MAX_FINITE_CONVOLUTION_OUTPUT_ATOMS:
+                    raise ValueError(
+                        f"finite convolution exceeds the {MAX_FINITE_CONVOLUTION_OUTPUT_ATOMS}-atom output bound"
+                    )
+                contributions.append(
+                    FiniteConvolutionContribution(
+                        left_value=left_atom.value,
+                        right_value=right_atom.value,
+                        sum_value=_fraction_wire(value),
+                        probability=_fraction_wire(probability),
+                    )
+                )
+        for value, probability in aggregated.items():
+            _require_bounded_fraction(
+                value, max_digits=MAX_RESULT_RATIONAL_DIGITS, label="convolution atom"
+            )
+            _require_bounded_fraction(
+                probability,
+                max_digits=MAX_RESULT_RATIONAL_DIGITS,
+                label="convolution probability",
+            )
+    except ValueError as exc:
+        raise OperationDomainValidationError(
+            location=("left", "right"),
+            code="probability.convolution.output_bound",
+            message=str(exc),
+        ) from exc
+    return FiniteConvolutionResult._from_kernel(
+        distribution=FiniteRationalDistribution(
+            atoms=tuple(
+                FiniteDistributionAtom(
+                    value=_fraction_wire(value), probability=_fraction_wire(mass)
+                )
+                for value, mass in sorted(aggregated.items())
+            )
+        ),
+        contributions=tuple(contributions),
+    )
+
+
+def _convolution_power_coefficients(plan: _ConvolutionPowerPlan) -> tuple[int, ...]:
+    """Run one admitted nonnegative integer-polynomial power in FLINT 0.9."""
+
+    from flint import fmpz_poly
+
+    coefficients = [0] * (plan.positions[-1] + 1)
+    for position, weight in zip(plan.positions, plan.weights, strict=True):
+        coefficients[position] = weight
+    powered = fmpz_poly([1])
+    base = fmpz_poly(coefficients)
+    for step in plan.products:
+        left = powered if step.target == "accumulator" else base
+        if len(left) != step.left_terms or len(base) != step.right_terms:
+            raise RuntimeError("FLINT polynomial shape disagrees with admission plan")
+        if step.target == "accumulator":
+            powered *= base
+        else:
+            base *= base
+    return tuple(int(value) for value in powered.coeffs())
+
+
+def _power_value(plan: _ConvolutionPowerPlan, index: int) -> CanonicalRational:
+    return CanonicalRational.from_fraction(
+        plan.origin * plan.exponent + plan.step * index
+    )
+
+
+def convolution_power(
+    distribution: FiniteRationalDistribution,
+    exponent: int,
+) -> FiniteConvolutionPowerResult:
+    """Return the complete exact law of a positive i.i.d. convolution power."""
+
+    if type(exponent) is int and exponent == 1:
+        _admit_distribution(distribution.atoms, require_canonical=True)
+        return FiniteConvolutionPowerResult._from_kernel(
+            source=distribution,
+            exponent=exponent,
+            distribution=distribution,
+        )
+    plan = _plan_convolution_power(distribution, exponent)
+    denominator = plan.powered_probability_denominator
+    coefficients = _convolution_power_coefficients(plan)
+    powered_distribution = FiniteRationalDistribution(
+        atoms=tuple(
+            FiniteDistributionAtom(
+                value=_power_value(plan, index),
+                probability=CanonicalRational.from_fraction(
+                    Fraction(coefficient, denominator)
+                ),
+            )
+            for index, coefficient in enumerate(coefficients)
+            if coefficient
+        )
+    )
+    return FiniteConvolutionPowerResult._from_kernel(
+        source=distribution,
+        exponent=exponent,
+        distribution=powered_distribution,
+    )
+
+
+def convolution_peak(
+    distribution: FiniteRationalDistribution,
+    exponent: int,
+) -> FiniteConvolutionPeakResult:
+    """Return the exact largest atom mass and all values attaining it."""
+
+    if type(exponent) is int and exponent == 1:
+        _admit_distribution(distribution.atoms, require_canonical=True)
+        maximum = max(atom.probability.as_fraction() for atom in distribution.atoms)
+        return FiniteConvolutionPeakResult._from_kernel(
+            source=distribution,
+            exponent=exponent,
+            maximum_probability=CanonicalRational.from_fraction(maximum),
+            maximizing_values=tuple(
+                atom.value
+                for atom in distribution.atoms
+                if atom.probability.as_fraction() == maximum
+            ),
+        )
+    plan = _plan_convolution_power(
+        distribution, exponent, validate_profile_values=False
+    )
+    coefficients = _convolution_power_coefficients(plan)
+    maximum_coefficient = max(coefficients)
+    denominator = plan.powered_probability_denominator
+    maximizing_fractions = tuple(
+        plan.origin * plan.exponent + plan.step * index
+        for index, coefficient in enumerate(coefficients)
+        if coefficient == maximum_coefficient
+    )
+    try:
+        for value in maximizing_fractions:
+            _require_bounded_fraction(
+                value,
+                max_digits=MAX_RESULT_RATIONAL_DIGITS,
+                label="convolution-power peak value",
+            )
+    except ValueError as exc:
+        raise OperationDomainValidationError(
+            location=("distribution", "exponent"),
+            code="probability.convolution_power.height_bound",
+            message=str(exc),
+        ) from exc
+    return FiniteConvolutionPeakResult._from_kernel(
+        source=distribution,
+        exponent=exponent,
+        maximum_probability=CanonicalRational.from_fraction(
+            Fraction(maximum_coefficient, denominator)
+        ),
+        maximizing_values=tuple(
+            CanonicalRational.from_fraction(value) for value in maximizing_fractions
+        ),
+    )
+
+
+def gaussian_polynomial_moment(
+    polynomial: GaussianPolynomial, order: int
+) -> GaussianPolynomialMomentResult:
+    from flint import fmpq, fmpq_mpoly_ctx
+
+    expansion_paths = _admit_gaussian_polynomial_moment(polynomial, order)
+    zero = fmpq(0)
+    one = fmpq(1)
+    dimension = polynomial.variable_count
+
+    # Power the complex-coefficient polynomial via FLINT fmpq_mpoly binary
+    # exponentiation.  A complex coefficient (a + b i) is represented as a
+    # pair of real fmpq_mpoly (real_part, imag_part); complex multiplication
+    # is (r1*r2 - i1*i2, r1*i2 + i1*r2).  This replaces the previous
+    # path-by-path dictionary expansion with native FLINT arithmetic.
+    names = tuple(f"x{index}" for index in range(dimension))
+    ctx = fmpq_mpoly_ctx.get(names, "lex")
+    real_base = ctx.from_dict(
+        {term.exponents: _fmpq(term.coefficient.real) for term in polynomial.terms}
+    )
+    imag_base = ctx.from_dict(
+        {term.exponents: _fmpq(term.coefficient.imaginary) for term in polynomial.terms}
+    )
+
+    def _complex_poly_multiply(
+        left: Any,
+        right: tuple[Any, Any],
+    ) -> tuple[Any, Any]:
+        left_real, left_imag = left
+        right_real, right_imag = right
+        return (
+            left_real * right_real - left_imag * right_imag,
+            left_real * right_imag + left_imag * right_real,
+        )
+
+    constant_one = ctx.from_dict({(0,) * dimension: one})
+    constant_zero = ctx.from_dict({})
+    powered: tuple[Any, Any] = (constant_one, constant_zero)
+    if order > 0:
+        powered = (real_base, imag_base)
+        remaining = order - 1
+        while remaining:
+            if remaining & 1:
+                powered = _complex_poly_multiply(powered, (real_base, imag_base))
+            remaining >>= 1
+            if remaining:
+                real_base, imag_base = _complex_poly_multiply(
+                    (real_base, imag_base), (real_base, imag_base)
+                )
+
+    real_poly, imag_poly = powered
+    real_terms = {
+        tuple(int(value) for value in exps): coeff for exps, coeff in real_poly.terms()
+    }
+    imag_terms = {
+        tuple(int(value) for value in exps): coeff for exps, coeff in imag_poly.terms()
+    }
+
+    expanded: dict[tuple[int, ...], tuple[Any, Any]] = {}
+    for exponents in sorted(set(real_terms) | set(imag_terms)):
+        real_coeff = real_terms.get(exponents, zero)
+        imag_coeff = imag_terms.get(exponents, zero)
+        if real_coeff != zero or imag_coeff != zero:
+            expanded[exponents] = (real_coeff, imag_coeff)
+
+    contractions: list[GaussianMomentContraction] = []
+    total = (zero, zero)
+    for exponents, coefficient in sorted(expanded.items()):
+        variable_factors = tuple(
+            gaussian_univariate_moment(exponent) for exponent in exponents
+        )
+        gaussian_factor = 1
+        for factor in variable_factors:
+            gaussian_factor *= factor
+        contribution = (
+            coefficient[0] * gaussian_factor,
+            coefficient[1] * gaussian_factor,
+        )
+        total = (total[0] + contribution[0], total[1] + contribution[1])
+        contractions.append(
+            GaussianMomentContraction(
+                exponents=exponents,
+                expanded_coefficient=_complex_wire(coefficient),
+                variable_moment_factors=tuple(variable_factors),
+                gaussian_moment_factor=gaussian_factor,
+                contribution=_complex_wire(contribution),
+            )
+        )
+
+    return GaussianPolynomialMomentResult._from_kernel(
+        order=order,
+        moment=_complex_wire(total),
+        expansion_path_count=expansion_paths,
+        expanded_monomial_count=len(contractions),
+        contractions=tuple(contractions),
+    )
+
+
+__all__ = [
+    "compound_poisson_cumulant_prefix",
+    "condition",
+    "convolution",
+    "convolution_peak",
+    "convolution_power",
+    "event_probability",
+    "gaussian_polynomial_moment",
+    "pushforward",
+    "raw_moment",
+]

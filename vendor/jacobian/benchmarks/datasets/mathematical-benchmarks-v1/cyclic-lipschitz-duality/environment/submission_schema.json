@@ -1,0 +1,63 @@
+{
+  "$defs": {
+    "rational": {
+      "additionalProperties": false,
+      "properties": {
+        "denominator": {
+          "minimum": 1,
+          "type": "integer"
+        },
+        "numerator": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "numerator",
+        "denominator"
+      ],
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "result": {
+      "additionalProperties": false,
+      "properties": {
+        "dual_value": {
+          "$ref": "#/$defs/rational"
+        },
+        "flow": {
+          "items": {
+            "$ref": "#/$defs/rational"
+          },
+          "maxItems": 60,
+          "minItems": 60,
+          "type": "array"
+        },
+        "primal_value": {
+          "$ref": "#/$defs/rational"
+        },
+        "sequence": {
+          "items": {
+            "$ref": "#/$defs/rational"
+          },
+          "maxItems": 60,
+          "minItems": 60,
+          "type": "array"
+        }
+      },
+      "required": [
+        "sequence",
+        "flow",
+        "primal_value",
+        "dual_value"
+      ],
+      "type": "object"
+    }
+  },
+  "required": [
+    "result"
+  ],
+  "type": "object"
+}

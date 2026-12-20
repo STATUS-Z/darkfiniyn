@@ -1,0 +1,276 @@
+{
+  "result": {
+    "basis": [
+      [
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        2,
+        1,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        3,
+        0,
+        1
+      ]
+    ],
+    "constraints": [
+      [
+        0,
+        0,
+        0,
+        0,
+        1,
+        -2,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        -3
+      ]
+    ],
+    "dimension": 8,
+    "potentials": [
+      {
+        "terms": [
+          {
+            "coefficient": {
+              "denominator": 1,
+              "numerator": 1
+            },
+            "x_power": 1,
+            "y_power": 0
+          },
+          {
+            "coefficient": {
+              "denominator": 1,
+              "numerator": 1
+            },
+            "x_power": 0,
+            "y_power": 1
+          }
+        ]
+      },
+      {
+        "terms": [
+          {
+            "coefficient": {
+              "denominator": 2,
+              "numerator": 1
+            },
+            "x_power": 2,
+            "y_power": 0
+          },
+          {
+            "coefficient": {
+              "denominator": 2,
+              "numerator": 1
+            },
+            "x_power": 0,
+            "y_power": 2
+          }
+        ]
+      },
+      {
+        "terms": [
+          {
+            "coefficient": {
+              "denominator": 1,
+              "numerator": 1
+            },
+            "x_power": 1,
+            "y_power": 1
+          }
+        ]
+      },
+      {
+        "terms": [
+          {
+            "coefficient": {
+              "denominator": 3,
+              "numerator": 1
+            },
+            "x_power": 3,
+            "y_power": 0
+          },
+          {
+            "coefficient": {
+              "denominator": 3,
+              "numerator": 1
+            },
+            "x_power": 0,
+            "y_power": 3
+          }
+        ]
+      },
+      {
+        "terms": [
+          {
+            "coefficient": {
+              "denominator": 1,
+              "numerator": 1
+            },
+            "x_power": 2,
+            "y_power": 1
+          },
+          {
+            "coefficient": {
+              "denominator": 1,
+              "numerator": 1
+            },
+            "x_power": 1,
+            "y_power": 2
+          }
+        ]
+      },
+      {
+        "terms": [
+          {
+            "coefficient": {
+              "denominator": 4,
+              "numerator": 1
+            },
+            "x_power": 4,
+            "y_power": 0
+          },
+          {
+            "coefficient": {
+              "denominator": 4,
+              "numerator": 1
+            },
+            "x_power": 0,
+            "y_power": 4
+          }
+        ]
+      },
+      {
+        "terms": [
+          {
+            "coefficient": {
+              "denominator": 2,
+              "numerator": 1
+            },
+            "x_power": 2,
+            "y_power": 2
+          }
+        ]
+      },
+      {
+        "terms": [
+          {
+            "coefficient": {
+              "denominator": 1,
+              "numerator": 1
+            },
+            "x_power": 3,
+            "y_power": 1
+          },
+          {
+            "coefficient": {
+              "denominator": 1,
+              "numerator": 1
+            },
+            "x_power": 1,
+            "y_power": 3
+          }
+        ]
+      }
+    ],
+    "rank": 2
+  }
+}

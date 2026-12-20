@@ -1,0 +1,72 @@
+{
+  "result": {
+    "count": 13,
+    "good_dates": [
+      {
+        "concatenated": 33,
+        "day": 3,
+        "month": 3
+      },
+      {
+        "concatenated": 36,
+        "day": 6,
+        "month": 3
+      },
+      {
+        "concatenated": 312,
+        "day": 12,
+        "month": 3
+      },
+      {
+        "concatenated": 315,
+        "day": 15,
+        "month": 3
+      },
+      {
+        "concatenated": 330,
+        "day": 30,
+        "month": 3
+      },
+      {
+        "concatenated": 44,
+        "day": 4,
+        "month": 4
+      },
+      {
+        "concatenated": 48,
+        "day": 8,
+        "month": 4
+      },
+      {
+        "concatenated": 416,
+        "day": 16,
+        "month": 4
+      },
+      {
+        "concatenated": 420,
+        "day": 20,
+        "month": 4
+      },
+      {
+        "concatenated": 55,
+        "day": 5,
+        "month": 5
+      },
+      {
+        "concatenated": 510,
+        "day": 10,
+        "month": 5
+      },
+      {
+        "concatenated": 520,
+        "day": 20,
+        "month": 5
+      },
+      {
+        "concatenated": 525,
+        "day": 25,
+        "month": 5
+      }
+    ]
+  }
+}

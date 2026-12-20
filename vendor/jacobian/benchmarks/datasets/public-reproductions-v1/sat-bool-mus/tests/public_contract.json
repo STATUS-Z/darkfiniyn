@@ -1,0 +1,56 @@
+{
+    "public_notes": "The verifier replays the task-specific mathematical predicate from the submitted result.",
+    "schema_definitions": {},
+    "schema_version": "1",
+    "submission_path": "/app/submission.json",
+    "submission_result": {
+        "oneOf": [
+            {
+                "additionalProperties": false,
+                "properties": {
+                    "status": {
+                        "const": "SATISFIABLE"
+                    },
+                    "assignment": {
+                        "additionalProperties": false,
+                        "properties": {
+                            "x": {
+                                "type": "boolean"
+                            },
+                            "y": {
+                                "type": "boolean"
+                            },
+                            "z": {
+                                "type": "boolean"
+                            }
+                        },
+                        "required": [
+                            "x",
+                            "y",
+                            "z"
+                        ],
+                        "type": "object"
+                    }
+                },
+                "required": [
+                    "status",
+                    "assignment"
+                ],
+                "type": "object"
+            },
+            {
+                "additionalProperties": false,
+                "properties": {
+                    "status": {
+                        "const": "UNSATISFIABLE"
+                    }
+                },
+                "required": [
+                    "status"
+                ],
+                "type": "object"
+            }
+        ]
+    },
+    "task_id": "jacobian/sat-bool-mus"
+}

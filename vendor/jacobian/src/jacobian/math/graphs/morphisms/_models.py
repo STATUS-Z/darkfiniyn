@@ -1,0 +1,400 @@
+"""Typed wire contracts for graph morphism operations."""
+
+from __future__ import annotations
+
+from typing import Annotated, Literal, Self
+
+from pydantic import ConfigDict, Field, model_validator
+from pydantic_core import PydanticCustomError
+
+from jacobian._models import StrictModel
+from jacobian.math.graphs._input import (
+    GraphValueInputEncoding,
+    SimpleUndirectedGraphInput,
+)
+from jacobian.math.graphs.values import SimpleUndirectedGraph
+
+# Exhaustive backtracking search over graph morphisms is exponential in the
+# vertex count.  This dedicated bound keeps every search-based morphism
+# operation inside a tested, provably bounded domain.
+MORPHISM_MAX_VERTICES = 64
+
+
+# Source-bound graph results retain their input graphs and may add witnesses.
+# This reserved envelope covers the result wrapper and field names after those
+# representation-dependent components.
+class GraphVertexMapRow(StrictModel):
+    """One canonical source-vertex to target-vertex assignment."""
+
+    source_vertex: str
+    target_vertex: str
+
+
+class GraphVertexMap(StrictModel):
+    """A complete canonical vertex map between two labelled simple graphs.
+
+    The rows are ordered by source label rather than either graph's display
+    order.  This binds one total function to its precise source and target
+    graphs without making row order mathematical data.
+    """
+
+    source_graph: SimpleUndirectedGraph
+    target_graph: SimpleUndirectedGraph
+    rows: tuple[GraphVertexMapRow, ...] = Field(max_length=256)
+
+    @model_validator(mode="after")
+    def require_complete_canonical_map(self) -> Self:
+        expected_sources = tuple(sorted(self.source_graph.vertices))
+        actual_sources = tuple(row.source_vertex for row in self.rows)
+        if actual_sources != expected_sources:
+            raise PydanticCustomError(
+                "graph.vertex_map_rows_cover_every_source_vertex",
+                "vertex-map rows must cover every source vertex exactly once "
+                "in canonical source-label order",
+            )
+        target_vertices = set(self.target_graph.vertices)
+        if any(row.target_vertex not in target_vertices for row in self.rows):
+            raise PydanticCustomError(
+                "graph.vertex_map_targets_declared_target_vertices",
+                "vertex-map targets must be declared target-graph vertices",
+            )
+
+        return self
+
+
+def _first_homomorphism_obstruction(
+    vertex_map: GraphVertexMap,
+) -> tuple[tuple[str, str], tuple[str, str]] | None:
+    """Return the lexicographically first source edge with a nonedge image."""
+
+    images = {row.source_vertex: row.target_vertex for row in vertex_map.rows}
+    target_edges = set(vertex_map.target_graph.edges)
+    for source_edge in sorted(vertex_map.source_graph.edges):
+        image_edge = (images[source_edge[0]], images[source_edge[1]])
+        canonical_image = tuple(sorted(image_edge))
+        if image_edge[0] == image_edge[1] or canonical_image not in target_edges:
+            return source_edge, image_edge
+    return None
+
+
+class GraphHomomorphism(StrictModel):
+    """A source-bound vertex map claimed to preserve every source edge.
+
+    The map's completeness and endpoint membership are structural properties
+    of ``GraphVertexMap``. Edge preservation is established by the owning
+    check operation before this value is returned.
+    """
+
+    vertex_map: GraphVertexMap
+
+
+class GraphHomomorphismObstruction(StrictModel):
+    """A claimed first source-edge image that is not a target edge.
+
+    The owning check operation establishes that this is the first actual
+    obstruction for the retained vertex map.
+    """
+
+    vertex_map: GraphVertexMap
+    source_edge: tuple[str, str]
+    image_vertices: tuple[str, str]
+
+
+class _GraphVertexMapInput(GraphVertexMap):
+    source_graph: SimpleUndirectedGraphInput
+    target_graph: SimpleUndirectedGraphInput
+
+
+GraphVertexMapInput = Annotated[
+    GraphVertexMap,
+    GraphValueInputEncoding(GraphVertexMap, _GraphVertexMapInput),
+]
+
+
+class HomomorphismCheckRequest(StrictModel):
+    """Check one complete source-bound graph vertex map exactly."""
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "description": (
+                "Check one complete canonical vertex map. Admission validates "
+                "its retained source/map result envelope before execution; the "
+                "kernel orders source edges canonically, builds target adjacency "
+                "once, and scans every source edge once."
+            )
+        }
+    )
+
+    vertex_map: GraphVertexMapInput
+
+
+class HomomorphismCheckResult(StrictModel):
+    """A source-bound positive homomorphism or first edge-image obstruction."""
+
+    status: Literal["HOMOMORPHISM", "EDGE_IMAGE_NOT_EDGE"]
+    homomorphism: GraphHomomorphism | None = None
+    obstruction: GraphHomomorphismObstruction | None = None
+
+    @model_validator(mode="after")
+    def require_consistent_result(self) -> Self:
+        if self.status == "HOMOMORPHISM":
+            if self.obstruction is not None:
+                raise PydanticCustomError(
+                    "graph.a_homomorphism_result_must_not_carry_an_obstruct",
+                    "a homomorphism result must not carry an obstruction",
+                )
+            if self.homomorphism is None:
+                raise PydanticCustomError(
+                    "graph.homomorphism_result_retain_checked_source_bound_map",
+                    "a HOMOMORPHISM result must retain the checked source-bound map",
+                )
+            return self
+
+        if self.homomorphism is not None:
+            raise PydanticCustomError(
+                "graph.a_non_homomorphism_result_must_not_carry_a_homom",
+                "a non-homomorphism result must not carry a homomorphism",
+            )
+        if self.obstruction is None:
+            raise PydanticCustomError(
+                "graph.a_non_homomorphism_result_requires_its_first_obs",
+                "a non-homomorphism result requires its first obstruction",
+            )
+        return self
+
+    @classmethod
+    def _from_kernel(
+        cls,
+        *,
+        status: Literal["HOMOMORPHISM", "EDGE_IMAGE_NOT_EDGE"],
+        homomorphism: GraphHomomorphism | None = None,
+        obstruction: GraphHomomorphismObstruction | None = None,
+    ) -> Self:
+        """Construct a result from the trusted one-pass map check."""
+
+        return cls.model_construct(
+            status=status, homomorphism=homomorphism, obstruction=obstruction
+        )
+
+
+# ---------------------------------------------------------------------------
+# Fixed-length cycle decision
+# ---------------------------------------------------------------------------
+
+MAX_CYCLE_SEARCH_PATHS = 10_000_000
+MAX_SUBGRAPH_CANDIDATE_CHECKS = 10_000_000
+
+
+class FixedLengthCycleRequest(StrictModel):
+    """Decide whether a simple graph contains a simple cycle of length ``k``."""
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "description": (
+                "Decide whether the canonical simple graph contains a simple "
+                "cycle of length `length` (3..64) in a graph with at most 64 "
+                "vertices. A bounded witness presolve returns immediately on a "
+                "checked cycle. If exhaustive search remains necessary, every "
+                "possible path extension must fit the 10,000,000-path admission "
+                "bound before search begins. A negative result follows only from "
+                "completed search. The retained source graph plus witness labels must fit "
+                "the owner-local representation bound. Accepts the domain-owned "
+                "`SimpleUndirectedGraph` so "
+                "callers can compose the output of `explicit_graph` or "
+                "`compose_graphs` directly."
+            )
+        },
+    )
+
+    graph: SimpleUndirectedGraphInput = Field(
+        description=(
+            "Canonical simple undirected graph. The operation is bounded to "
+            "at most 64 vertices; larger graphs are rejected."
+        )
+    )
+    length: int = Field(ge=3, le=MORPHISM_MAX_VERTICES)
+
+
+def _validate_cycle_witness(
+    cycle: tuple[str, ...],
+    length: int,
+    vertex_set: set[str],
+    edge_set: set[tuple[str, str]],
+) -> None:
+    if len(cycle) != length:
+        raise PydanticCustomError(
+            "graph.an_exists_witness_must_list_exactly_length_verti",
+            "an EXISTS witness must list exactly length vertices",
+        )
+    if len(set(cycle)) != length:
+        raise PydanticCustomError(
+            "graph.a_simple_cycle_witness_must_have_distinct_vertic",
+            "a simple cycle witness must have distinct vertices",
+        )
+    if any(label not in vertex_set for label in cycle):
+        raise PydanticCustomError(
+            "graph.cycle_vertex_not_in_source_graph", "cycle vertex not in source graph"
+        )
+    for index in range(length):
+        u = cycle[index]
+        v = cycle[(index + 1) % length]
+        key = (u, v) if u < v else (v, u)
+        if key not in edge_set:
+            raise PydanticCustomError(
+                "graph.a_cycle_witness_must_follow_graph_edges",
+                "a cycle witness must follow graph edges",
+            )
+
+
+class FixedLengthCycleResult(StrictModel):
+    """Whether a simple ``k``-cycle exists, with one ordered witness.
+
+    The result retains its source graph so parsing can check a positive witness
+    against it.  Negative claims retain the admitted source envelope and can
+    be checked from its retained witness and source graph. The witness
+    vertices are canonical string labels from the source graph.
+    """
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "description": (
+                "Cycle-existence decision bound to the source canonical graph; "
+                "an EXISTS witness lists `length` distinct graph vertices "
+                "(string labels) whose consecutive pairs (and the closing pair) "
+                "are graph edges."
+            )
+        },
+    )
+
+    graph: SimpleUndirectedGraph
+    decision: Literal["EXISTS", "DOES_NOT_EXIST"]
+    length: int = Field(ge=3)
+    cycle: tuple[str, ...] = Field(default=())
+
+    @classmethod
+    def _from_kernel(
+        cls,
+        *,
+        graph: SimpleUndirectedGraph,
+        decision: Literal["EXISTS", "DOES_NOT_EXIST"],
+        length: int,
+        cycle: tuple[str, ...],
+    ) -> Self:
+        """Construct a result from the trusted bounded search kernel."""
+
+        return cls.model_construct(
+            graph=graph, decision=decision, length=length, cycle=cycle
+        )
+
+
+# ---------------------------------------------------------------------------
+# Subgraph-pattern containment (non-induced subgraph monomorphism)
+# ---------------------------------------------------------------------------
+
+
+class SubgraphPatternFindRequest(StrictModel):
+    """Find an injective edge-preserving embedding of ``pattern`` in ``host``.
+
+    The pattern is capped at 64 vertices (``MORPHISM_MAX_VERTICES``). Search
+    first runs a bounded witness presolve. If exhaustive search remains necessary,
+    every possible host-candidate scan must fit the 10,000,000-candidate admission
+    bound before search begins. A negative result follows only from completed
+    search. Both graphs are canonical
+    ``SimpleUndirectedGraph`` values for direct composition.
+    """
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "description": (
+                "Find an injective edge-preserving embedding of `pattern` in "
+                "`host`. Both are canonical `SimpleUndirectedGraph` values so "
+                "callers can pass `explicit_graph` output directly. `pattern` "
+                "must have at most 64 vertices. A bounded witness presolve returns "
+                "immediately on a checked embedding. If exhaustive search remains "
+                "necessary, every possible host-candidate scan must fit the "
+                "10,000,000-candidate admission bound before search begins. Negative "
+                "decisions follow only from complete search. Returned maps remain bounded by the admitted "
+                "pattern cardinality."
+            )
+        },
+    )
+
+    pattern: SimpleUndirectedGraphInput = Field(
+        description="Canonical pattern graph with at most 64 vertices."
+    )
+    host: SimpleUndirectedGraphInput = Field(description="Canonical host graph.")
+
+
+def _validate_embedding_witness(
+    pattern: SimpleUndirectedGraph,
+    host: SimpleUndirectedGraph,
+    vertex_map: tuple[str, ...],
+) -> None:
+    if len(vertex_map) != len(pattern.vertices):
+        raise PydanticCustomError(
+            "graph.an_exists_result_must_map_every_pattern_vertex_e",
+            "an EXISTS result must map every pattern vertex exactly once",
+        )
+    if len(set(vertex_map)) != len(vertex_map):
+        raise PydanticCustomError(
+            "graph.a_subgraph_embedding_must_be_injective",
+            "a subgraph embedding must be injective",
+        )
+    host_set = set(host.vertices)
+    if any(v not in host_set for v in vertex_map):
+        raise PydanticCustomError(
+            "graph.vertex_map_entries_must_be_valid_host_vertices",
+            "vertex_map entries must be valid host vertices",
+        )
+    host_edges = set(host.edges)
+    images = dict(zip(pattern.vertices, vertex_map, strict=True))
+    for u_label, v_label in pattern.edges:
+        mapped_u, mapped_v = images[u_label], images[v_label]
+        key = (mapped_u, mapped_v) if mapped_u < mapped_v else (mapped_v, mapped_u)
+        if key not in host_edges:
+            raise PydanticCustomError(
+                "graph.an_embedding_must_preserve_every_pattern_edge",
+                "an embedding must preserve every pattern edge",
+            )
+
+
+class SubgraphPatternFindResult(StrictModel):
+    """Whether a non-induced subgraph embedding exists, with one witness map.
+
+    The result retains both source graphs so parsing can check map length,
+    host bounds, injectivity, and exact edge preservation. A negative claim
+    retains the bounded request domain and can be independently checked
+    from its retained witness and source graphs. The witness is ordered by the
+    pattern's vertex order and contains host vertex labels.
+    """
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "description": (
+                "Embedding decision bound to its pattern and host canonical "
+                "graphs; an EXISTS vertex_map is an injective, edge-preserving "
+                "map from pattern vertices (in pattern vertex order) into host "
+                "vertex labels."
+            )
+        },
+    )
+
+    pattern: SimpleUndirectedGraph
+    host: SimpleUndirectedGraph
+    decision: Literal["EXISTS", "DOES_NOT_EXIST"]
+    vertex_map: tuple[str, ...] = Field(default=())
+
+    @classmethod
+    def _from_kernel(
+        cls,
+        *,
+        pattern: SimpleUndirectedGraph,
+        host: SimpleUndirectedGraph,
+        decision: Literal["EXISTS", "DOES_NOT_EXIST"],
+        vertex_map: tuple[str, ...],
+    ) -> Self:
+        """Construct a result from the trusted bounded search kernel."""
+
+        return cls.model_construct(
+            pattern=pattern, host=host, decision=decision, vertex_map=vertex_map
+        )

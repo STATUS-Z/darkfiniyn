@@ -1,0 +1,9 @@
+{
+  "result": {
+    "a": 18,
+    "b": 1,
+    "power_difference": 281651706,
+    "product_mod_7": 6,
+    "quotient_by_7_pow_7": 342
+  }
+}

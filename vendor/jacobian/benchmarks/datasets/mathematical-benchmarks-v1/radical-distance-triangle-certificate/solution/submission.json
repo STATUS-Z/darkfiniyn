@@ -1,0 +1,37 @@
+{
+  "result": {
+    "center_distance_squared": 4,
+    "equality_witness": [
+      0,
+      0
+    ],
+    "expanded_radicands": [
+      {
+        "a2": 1,
+        "a_sqrt2": 1,
+        "b2": 1,
+        "b_sqrt2": 1,
+        "constant": 1
+      },
+      {
+        "a2": 1,
+        "a_sqrt2": -1,
+        "b2": 1,
+        "b_sqrt2": -1,
+        "constant": 1
+      }
+    ],
+    "lower_bound": 2,
+    "method": "DISTANCE_TRIANGLE_INEQUALITY",
+    "scaled_centers": [
+      [
+        -1,
+        -1
+      ],
+      [
+        1,
+        1
+      ]
+    ]
+  }
+}
