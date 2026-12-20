@@ -1,0 +1,145 @@
+{
+  "result": {
+    "fixed_point_count": 0,
+    "pair_count": 2520,
+    "pair_inversion_sum": 21,
+    "total_inversions": 52920,
+    "traces": [
+      {
+        "inversions": 0,
+        "permutation": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "transformed": [
+          7,
+          6,
+          5,
+          4,
+          3,
+          2,
+          1
+        ],
+        "transformed_inversions": 21
+      },
+      {
+        "inversions": 21,
+        "permutation": [
+          7,
+          6,
+          5,
+          4,
+          3,
+          2,
+          1
+        ],
+        "transformed": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "transformed_inversions": 0
+      },
+      {
+        "inversions": 3,
+        "permutation": [
+          2,
+          1,
+          4,
+          3,
+          6,
+          5,
+          7
+        ],
+        "transformed": [
+          6,
+          7,
+          4,
+          5,
+          2,
+          3,
+          1
+        ],
+        "transformed_inversions": 18
+      },
+      {
+        "inversions": 8,
+        "permutation": [
+          3,
+          1,
+          7,
+          2,
+          6,
+          4,
+          5
+        ],
+        "transformed": [
+          5,
+          7,
+          1,
+          6,
+          2,
+          4,
+          3
+        ],
+        "transformed_inversions": 13
+      },
+      {
+        "inversions": 12,
+        "permutation": [
+          4,
+          7,
+          1,
+          6,
+          2,
+          5,
+          3
+        ],
+        "transformed": [
+          4,
+          1,
+          7,
+          2,
+          6,
+          3,
+          5
+        ],
+        "transformed_inversions": 9
+      },
+      {
+        "inversions": 11,
+        "permutation": [
+          6,
+          2,
+          5,
+          1,
+          7,
+          3,
+          4
+        ],
+        "transformed": [
+          2,
+          6,
+          3,
+          7,
+          1,
+          5,
+          4
+        ],
+        "transformed_inversions": 10
+      }
+    ],
+    "transformation": "COMPLEMENT_VALUES",
+    "value_multiplier": -1,
+    "value_offset": 8
+  }
+}

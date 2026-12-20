@@ -1,0 +1,148 @@
+import json
+import math
+from pathlib import Path
+
+from verifier_support import (
+    aggregate_reward,
+    load_submission,
+    normalize_reward_file,
+    workspace_input_is_bound,
+)
+
+W, T = Path("/app"), Path("/tests")
+
+
+def _integer_value(value):
+    """Accept any schema-valid integral JSON number while rejecting booleans.
+
+    JSON Schema's ``integer`` type accepts numbers with a zero fractional part
+    (e.g. ``-1.0``), so the verifier validates mathematical integrality rather
+    than requiring Python's ``int`` representation. Booleans are rejected
+    because ``True == 1`` would otherwise spoof a unit coefficient.
+    """
+
+    if type(value) is int:
+        return value
+    if type(value) is float and math.isfinite(value) and value.is_integer():
+        return int(value)
+    return None
+
+
+def frozen():
+    return workspace_input_is_bound()
+
+
+def _coefficient_record_is_valid(record):
+    """Validate an expanded radicand coefficient record, accepting schema-valid
+    integral JSON numbers while rejecting booleans."""
+
+    return bool(
+        isinstance(record, dict)
+        and set(record) == {"a2", "b2", "a_sqrt2", "b_sqrt2", "constant"}
+        and all(_integer_value(record[key]) is not None for key in record)
+    )
+
+
+def valid(r):
+    if not isinstance(r, dict) or set(r) != {
+        "method",
+        "scaled_centers",
+        "expanded_radicands",
+        "center_distance_squared",
+        "lower_bound",
+        "equality_witness",
+    }:
+        return False
+    centers = r.get("scaled_centers")
+    expansions = r.get("expanded_radicands")
+    witness = r.get("equality_witness")
+    if not (
+        isinstance(centers, list)
+        and len(centers) == 2
+        and all(
+            isinstance(row, list)
+            and len(row) == 2
+            and all(_integer_value(value) is not None for value in row)
+            for row in centers
+        )
+        and isinstance(expansions, list)
+        and len(expansions) == 2
+        and all(_coefficient_record_is_valid(item) for item in expansions)
+        and isinstance(witness, list)
+        and len(witness) == 2
+        and all(_integer_value(value) is not None for value in witness)
+        and _integer_value(r.get("center_distance_squared")) is not None
+        and _integer_value(r.get("lower_bound")) is not None
+    ):
+        return False
+    int_centers = [[_integer_value(value) for value in row] for row in centers]
+    int_witness = [_integer_value(value) for value in witness]
+    center_distance_squared = _integer_value(r["center_distance_squared"])
+    lower_bound = _integer_value(r["lower_bound"])
+    if r["method"] != "DISTANCE_TRIANGLE_INEQUALITY":
+        return False
+    canonical_centers = [[-1, -1], [1, 1]]
+    if sorted(int_centers) != sorted(canonical_centers):
+        return False
+    derived = [
+        {
+            "a2": 1,
+            "b2": 1,
+            "a_sqrt2": -center[0],
+            "b_sqrt2": -center[1],
+            "constant": (center[0] ** 2 + center[1] ** 2) // 2,
+        }
+        for center in int_centers
+    ]
+    frozen_radicands = json.loads((T / "input.json").read_text())["radicands"]
+
+    def key(item):
+        return json.dumps(item, sort_keys=True, separators=(",", ":"))
+
+    int_expansions = [
+        {k: _integer_value(v) for k, v in item.items()} for item in expansions
+    ]
+    if not all(
+        key(exp) == key(der) for exp, der in zip(int_expansions, derived, strict=True)
+    ):
+        return False
+    if sorted(derived, key=key) != sorted(frozen_radicands, key=key):
+        return False
+    separation_squared = (
+        sum((int_centers[1][axis] - int_centers[0][axis]) ** 2 for axis in range(2))
+        // 2
+    )
+    if (
+        center_distance_squared != separation_squared
+        or separation_squared != 4
+        or lower_bound**2 != separation_squared
+        or lower_bound < 0
+    ):
+        return False
+    a, b = int_witness
+    return a == b and -1 <= a <= 1 and 2 * (a * a + b * b) + 2 == 2
+
+
+def main():
+    s = load_submission(W / "submission.json")
+    input_binding = frozen()
+    math_ok = bool(isinstance(s, dict) and valid(s.get("result")))
+    reward = aggregate_reward(
+        correctness=math_ok,
+        protocol_ok=bool(input_binding and s is not None),
+    )
+    Path("/logs/verifier").mkdir(parents=True, exist_ok=True)
+    Path("/logs/verifier/reward.json").write_text(
+        json.dumps(
+            {
+                "correctness": float(math_ok),
+                "input_binding": float(input_binding),
+                "reward": reward,
+            }
+        )
+    )
+    normalize_reward_file(Path("/logs/verifier/reward.json"))
+
+
+if __name__ == "__main__":
+    main()

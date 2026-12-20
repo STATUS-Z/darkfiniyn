@@ -1,0 +1,52 @@
+{
+  "result": {
+    "cases": [
+      {
+        "checked_subsets": 32,
+        "classification": "BIJECTIVE",
+        "commutes": true,
+        "id": "permuted_bijection"
+      },
+      {
+        "checked_subsets": 16,
+        "classification": "INJECTIVE_NOT_SURJECTIVE",
+        "commutes": false,
+        "first_failure": [],
+        "id": "injective_not_surjective",
+        "left_image": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "right_complement": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ]
+      },
+      {
+        "checked_subsets": 32,
+        "classification": "SURJECTIVE_NOT_INJECTIVE",
+        "commutes": false,
+        "first_failure": [
+          3
+        ],
+        "id": "surjective_not_injective",
+        "left_image": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "right_complement": [
+          0,
+          1,
+          2
+        ]
+      }
+    ]
+  }
+}

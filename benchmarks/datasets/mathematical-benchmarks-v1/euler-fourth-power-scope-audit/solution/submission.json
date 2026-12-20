@@ -1,0 +1,46 @@
+{
+  "result": {
+    "claim_status": "REFUTED_BY_COUNTEREXAMPLE",
+    "joint_gcd": 1,
+    "left_bases": [
+      95800,
+      217519,
+      414560
+    ],
+    "left_fourth_powers": [
+      84229075969600000000,
+      2238663363846304960321,
+      29535857400192040960000
+    ],
+    "left_sum": 31858749840007945920321,
+    "residue_checks": [
+      {
+        "left_residue": 1,
+        "modulus": 5,
+        "right_residue": 1
+      },
+      {
+        "left_residue": 4,
+        "modulus": 7,
+        "right_residue": 4
+      },
+      {
+        "left_residue": 3,
+        "modulus": 11,
+        "right_residue": 3
+      },
+      {
+        "left_residue": 9,
+        "modulus": 13,
+        "right_residue": 9
+      },
+      {
+        "left_residue": 13,
+        "modulus": 17,
+        "right_residue": 13
+      }
+    ],
+    "right_fourth_power": 31858749840007945920321,
+    "target_base": 422481
+  }
+}

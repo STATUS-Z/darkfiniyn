@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "result": {
+      "additionalProperties": false,
+      "properties": {
+        "common_gcd": {
+          "items": {
+            "maximum": 286297404070204943107692167168,
+            "minimum": -286297404070204943107692167168,
+            "type": "integer"
+          },
+          "maxItems": 14,
+          "minItems": 2,
+          "type": "array"
+        },
+        "parameter": {
+          "maximum": 90,
+          "minimum": -90,
+          "type": "integer"
+        },
+        "quotient": {
+          "items": {
+            "maximum": 286297404070204943107692167168,
+            "minimum": -286297404070204943107692167168,
+            "type": "integer"
+          },
+          "maxItems": 14,
+          "minItems": 1,
+          "type": "array"
+        },
+        "remainder_constant": {
+          "items": {
+            "maximum": 286297404070204943107692167168,
+            "minimum": -286297404070204943107692167168,
+            "type": "integer"
+          },
+          "maxItems": 14,
+          "minItems": 1,
+          "type": "array"
+        },
+        "remainder_x": {
+          "items": {
+            "maximum": 286297404070204943107692167168,
+            "minimum": -286297404070204943107692167168,
+            "type": "integer"
+          },
+          "maxItems": 14,
+          "minItems": 1,
+          "type": "array"
+        }
+      },
+      "required": [
+        "parameter",
+        "remainder_constant",
+        "remainder_x",
+        "common_gcd",
+        "quotient"
+      ],
+      "type": "object"
+    }
+  },
+  "required": [
+    "result"
+  ],
+  "type": "object"
+}

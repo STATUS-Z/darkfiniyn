@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "result": {
+      "additionalProperties": false,
+      "properties": {
+        "blocks": {
+          "items": {
+            "items": {
+              "maximum": 26,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "type": "array",
+            "uniqueItems": true
+          },
+          "maxItems": 117,
+          "minItems": 117,
+          "type": "array",
+          "uniqueItems": true
+        },
+        "order": {
+          "const": 27
+        }
+      },
+      "required": [
+        "order",
+        "blocks"
+      ],
+      "type": "object"
+    }
+  },
+  "required": [
+    "result"
+  ],
+  "type": "object"
+}

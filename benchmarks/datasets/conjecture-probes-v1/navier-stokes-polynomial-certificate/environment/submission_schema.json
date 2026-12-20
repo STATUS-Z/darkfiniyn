@@ -1,0 +1,91 @@
+{
+  "$defs": {
+    "rat": {
+      "additionalProperties": false,
+      "properties": {
+        "denominator": {
+          "minimum": 1,
+          "type": "integer"
+        },
+        "numerator": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "numerator",
+        "denominator"
+      ],
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "result": {
+      "additionalProperties": false,
+      "properties": {
+        "divergence": {
+          "items": {
+            "$ref": "#/$defs/rat"
+          },
+          "maxItems": 1,
+          "minItems": 1,
+          "type": "array"
+        },
+        "momentum_x": {
+          "items": {
+            "$ref": "#/$defs/rat"
+          },
+          "maxItems": 3,
+          "minItems": 3,
+          "type": "array"
+        },
+        "momentum_y": {
+          "items": {
+            "$ref": "#/$defs/rat"
+          },
+          "maxItems": 3,
+          "minItems": 3,
+          "type": "array"
+        },
+        "pressure": {
+          "items": {
+            "$ref": "#/$defs/rat"
+          },
+          "maxItems": 6,
+          "minItems": 6,
+          "type": "array"
+        },
+        "velocity": {
+          "items": {
+            "items": {
+              "$ref": "#/$defs/rat"
+            },
+            "maxItems": 3,
+            "minItems": 3,
+            "type": "array"
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "type": "array"
+        },
+        "vorticity": {
+          "$ref": "#/$defs/rat"
+        }
+      },
+      "required": [
+        "velocity",
+        "pressure",
+        "divergence",
+        "momentum_x",
+        "momentum_y",
+        "vorticity"
+      ],
+      "type": "object"
+    }
+  },
+  "required": [
+    "result"
+  ],
+  "type": "object"
+}

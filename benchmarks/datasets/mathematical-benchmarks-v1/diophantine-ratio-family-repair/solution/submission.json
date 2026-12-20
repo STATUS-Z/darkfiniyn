@@ -1,0 +1,125 @@
+{
+  "result": {
+    "conclusion": "INFINITELY_MANY_DISTINCT_RATIOS_CERTIFIED",
+    "family": {
+      "a": [
+        0,
+        0,
+        1
+      ],
+      "b": [
+        1
+      ],
+      "d": [
+        0,
+        -1,
+        0,
+        1
+      ],
+      "divisibility_quotient": [
+        0,
+        0,
+        -1,
+        0,
+        -1,
+        0,
+        1
+      ],
+      "norm": [
+        1,
+        0,
+        -1,
+        0,
+        1
+      ],
+      "quotient": [
+        -1,
+        0,
+        -1,
+        0,
+        1
+      ],
+      "ratio": [
+        0,
+        0,
+        1
+      ],
+      "square_congruence_factor": [
+        -1,
+        0,
+        1
+      ],
+      "x": [
+        0,
+        0,
+        0,
+        -1,
+        0,
+        1
+      ],
+      "y": [
+        0,
+        -1,
+        0,
+        1
+      ]
+    },
+    "probes": [
+      {
+        "divisor": 468,
+        "multiple": 20592,
+        "ratio": [
+          4,
+          1
+        ],
+        "t": 2,
+        "x": 24,
+        "y": 6
+      },
+      {
+        "divisor": 42048,
+        "multiple": 26868672,
+        "ratio": [
+          9,
+          1
+        ],
+        "t": 3,
+        "x": 216,
+        "y": 24
+      },
+      {
+        "divisor": 8654400,
+        "multiple": 129599640000,
+        "ratio": [
+          25,
+          1
+        ],
+        "t": 5,
+        "x": 3000,
+        "y": 120
+      }
+    ],
+    "source_audit": {
+      "claimed_partner": {
+        "denominator": [
+          -1,
+          0,
+          1
+        ],
+        "numerator": [
+          0,
+          0,
+          1
+        ]
+      },
+      "downstream_recurrence_status": "UNSUPPORTED",
+      "invalid_step": "VIETA_PARTNER_INTEGRALITY",
+      "k": [
+        -1,
+        0,
+        1
+      ],
+      "status_for_d_ge_2": "NONINTEGER"
+    }
+  }
+}

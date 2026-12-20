@@ -1,0 +1,71 @@
+{
+    "public_notes": "The verifier replays the task-specific mathematical predicate from the submitted result.",
+    "schema_definitions": {},
+    "schema_version": "1",
+    "submission_path": "/app/submission.json",
+    "submission_result": {
+        "additionalProperties": false,
+        "properties": {
+            "constructions": {
+                "items": {
+                    "additionalProperties": false,
+                    "properties": {
+                        "family": {
+                            "items": {
+                                "items": {
+                                    "maximum": 10,
+                                    "minimum": 0,
+                                    "type": "integer"
+                                },
+                                "type": "array",
+                                "uniqueItems": true
+                            },
+                            "type": "array"
+                        },
+                        "n": {
+                            "enum": [
+                                7,
+                                8,
+                                11
+                            ]
+                        }
+                    },
+                    "required": [
+                        "n",
+                        "family"
+                    ],
+                    "type": "object"
+                },
+                "maxItems": 3,
+                "minItems": 3,
+                "type": "array"
+            },
+            "maximum_formula": {
+                "additionalProperties": false,
+                "properties": {
+                    "constant": {
+                        "type": "integer"
+                    },
+                    "floor_half": {
+                        "type": "integer"
+                    },
+                    "linear": {
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "constant",
+                    "linear",
+                    "floor_half"
+                ],
+                "type": "object"
+            }
+        },
+        "required": [
+            "maximum_formula",
+            "constructions"
+        ],
+        "type": "object"
+    },
+    "task_id": "jacobian/triplewise-empty-extremal-audit"
+}

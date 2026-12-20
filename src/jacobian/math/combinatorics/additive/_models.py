@@ -1,0 +1,806 @@
+"""Typed wire contracts for additive combinatorics operations."""
+
+from __future__ import annotations
+
+from collections.abc import Iterable, Mapping
+from typing import Annotated, Self
+
+from pydantic import Field, model_validator
+from pydantic.json_schema import WithJsonSchema
+from pydantic_core import PydanticCustomError
+
+from jacobian._exact import DecimalIntegerEncoding, ExactInteger
+from jacobian._models import StrictModel, canonicalize_json_containers
+from jacobian.canonical import format_canonical_integer
+from jacobian.math.combinatorics.additive._multiset_sum import (
+    MAX_ARITY,
+    MAX_ARITY_DIGITS,
+    MAX_ELEMENT_DIGITS,
+    MAX_INTEGER_LENGTH,
+    MAX_RESULT_DIGITS,
+    MAX_SUPPORT_SIZE,
+)
+from jacobian.math.combinatorics.additive._subset_sum_profile import (
+    MAX_SUBSET_SUM_DP_TRANSITIONS,
+)
+from jacobian.math.combinatorics.additive.values import (
+    MAX_SUBSET_SUM_ITEMS,
+    MAX_SUBSET_SUM_PROFILE_ENTRIES,
+    IndexedIntegerSequence,
+    indexed_sequence_item_ceiling,
+)
+from jacobian.math.combinatorics.finite_structures.sets._models import (
+    FiniteIntegerSet,
+)
+
+# This conservative materialized-axis cap bounds source parsing and binomial
+# preflight. Operation-specific work and result bounds impose the sharper
+# execution envelope; binary Cartesian operations retain their pair cap below.
+_MAX_SET_SIZE = 4096
+_MAX_RESULT_SIZE = _MAX_SET_SIZE * _MAX_SET_SIZE
+_MAX_DIMENSION = 1_024
+_MAX_COORDINATE_DIGITS = 6
+
+# The materialized vector family is bounded directly; execution separately
+# charges its actual dimension and ordered-pair profile.
+_MAX_VECTOR_SET_SIZE = 128
+_MAX_TOTAL_ORDERED_PAIRS = _MAX_VECTOR_SET_SIZE * (_MAX_VECTOR_SET_SIZE - 1)
+
+
+def _validation_error(reason: str, message: str) -> PydanticCustomError:
+    return PydanticCustomError(f"additive_combinatorics.{reason}", message)
+
+
+# A request coordinate carries at most six digits plus an optional sign; an
+# exact difference of two such coordinates grows by at most one digit, so any
+# vector coordinate string carries at most seven digits plus an optional sign.
+# The schema-level character ceiling keeps every later integer conversion
+# bounded before any bigint is constructed.
+_MAX_VECTOR_COORDINATE_LENGTH = _MAX_COORDINATE_DIGITS + 2
+
+CanonicalVectorCoordinate = Annotated[
+    int, DecimalIntegerEncoding(max_digits=_MAX_VECTOR_COORDINATE_LENGTH - 1)
+]
+CanonicalMultisetSumBound = Annotated[
+    int, DecimalIntegerEncoding(max_digits=MAX_INTEGER_LENGTH)
+]
+
+
+def _sorted_canonical_integers(
+    values: Iterable[int],
+) -> tuple[int, ...]:
+    """Return canonical integers in numeric order."""
+    return tuple(sorted(set(values)))
+
+
+def _require_bounded_coordinate(value: int, label: str) -> None:
+    digits = len(format_canonical_integer(abs(value)))
+    if digits > _MAX_COORDINATE_DIGITS:
+        raise _validation_error(
+            "_require_bounded_coordinate",
+            f"{label} exceeds the {_MAX_COORDINATE_DIGITS}-digit coordinate bound",
+        )
+
+
+class IntegerVector(StrictModel):
+    """One integer vector in a bounded common dimension.
+
+    This is the domain's canonical vector value: request sources, retained
+    sources, and difference entries all carry it so exact vectors compose
+    downstream without reconstruction. Each coordinate carries at most seven
+    digits plus an optional sign, enforced at the string level so oversized
+    values are rejected before any integer conversion.
+    """
+
+    coordinates: tuple[CanonicalVectorCoordinate, ...] = Field(
+        min_length=1,
+        max_length=_MAX_DIMENSION,
+        description=(
+            "Canonical integer coordinates sharing one dimension in "
+            f"[1, {_MAX_DIMENSION}], each carrying at most "
+            f"{_MAX_VECTOR_COORDINATE_LENGTH - 1} digits plus an optional sign."
+        ),
+        examples=[("0", "1")],
+    )
+
+    def as_int_tuple(self) -> tuple[int, ...]:
+        return self.coordinates
+
+
+def _vector_from_ints(values: tuple[int, ...]) -> IntegerVector:
+    return IntegerVector(coordinates=values)
+
+
+class IntegerVectorSet(StrictModel):
+    """A finite set of distinct integer vectors in a fixed dimension.
+
+    Coordinates carry at most six decimal digits; the listed order is the
+    index order used by ordered-difference pairs.
+    """
+
+    vectors: tuple[IntegerVector, ...] = Field(
+        min_length=1,
+        max_length=_MAX_VECTOR_SET_SIZE,
+    )
+
+    @model_validator(mode="after")
+    def require_uniform_distinct_bounded(self) -> Self:
+        dimension = len(self.vectors[0].coordinates)
+        seen: set[tuple[int, ...]] = set()
+        for vec in self.vectors:
+            for coordinate in vec.coordinates:
+                _require_bounded_coordinate(coordinate, "vector coordinate")
+            values = vec.as_int_tuple()
+            if len(values) != dimension:
+                raise _validation_error(
+                    "require_uniform_distinct_bounded",
+                    "all vectors must share the same dimension",
+                )
+            if not 1 <= dimension <= _MAX_DIMENSION:
+                raise _validation_error(
+                    "require_uniform_distinct_bounded",
+                    f"vector dimension must be between 1 and {_MAX_DIMENSION}",
+                )
+            if values in seen:
+                raise _validation_error(
+                    "require_uniform_distinct_bounded", "vectors must be unique"
+                )
+            seen.add(values)
+        return self
+
+
+def _check_entries_sorted(entries: tuple[OrderedDifferenceEntry, ...]) -> None:
+    diffs = [entry.difference.as_int_tuple() for entry in entries]
+    if diffs != sorted(diffs):
+        raise _validation_error(
+            "_check_entries_sorted", "entries must be sorted by difference"
+        )
+    if len(set(diffs)) != len(diffs):
+        raise _validation_error(
+            "_check_entries_sorted", "entries differences must be unique"
+        )
+
+
+class FiniteCyclicGroup(StrictModel):
+    """The cyclic group ``Z_n`` carrying a direct-sum/tiling predicate."""
+
+    modulus: int = Field(gt=1, le=_MAX_RESULT_SIZE)
+
+    @model_validator(mode="after")
+    def require_valid_modulus(self) -> Self:
+        if self.modulus < 2:
+            raise _validation_error(
+                "require_valid_modulus", "cyclic group modulus must be at least 2"
+            )
+        return self
+
+
+# ---------------------------------------------------------------------------
+# Representation profile
+# ---------------------------------------------------------------------------
+
+
+class RepresentationProfileRequest(StrictModel):
+    """Compute ``r_{A+B}(x)`` for every sum ``x`` of two finite integer sets.
+
+    The complete Cartesian product contains at most 65,536 source pairs.
+    """
+
+    left: FiniteIntegerSet
+    right: FiniteIntegerSet
+
+
+class RepresentationProfileEntry(StrictModel):
+    """One sum and its representation multiplicity."""
+
+    sum: ExactInteger
+    multiplicity: int = Field(gt=0)
+
+
+class RepresentationProfileResult(StrictModel):
+    """Support and multiplicities of the representation function ``r_{A+B}``."""
+
+    left: FiniteIntegerSet
+    right: FiniteIntegerSet
+    entries: tuple[RepresentationProfileEntry, ...] = Field(default=())
+
+    @model_validator(mode="after")
+    def require_canonical_entries(self) -> Self:
+        sums = tuple(entry.sum for entry in self.entries)
+        if tuple(sums) != tuple(sorted(set(sums))):
+            raise _validation_error(
+                "require_canonical_entries",
+                "representation profile sums must be sorted and unique",
+            )
+        if any(entry.multiplicity <= 0 for entry in self.entries):
+            raise _validation_error(
+                "require_canonical_entries",
+                "representation multiplicities must be positive",
+            )
+        return self
+
+
+# ---------------------------------------------------------------------------
+# Fixed-arity unordered multiset-sum representation profile
+# ---------------------------------------------------------------------------
+
+
+class MultisetSumWindow(StrictModel):
+    """One closed integer interval restricting a complete sum profile."""
+
+    lower: CanonicalMultisetSumBound = Field(
+        description=(
+            "Canonical lower endpoint of the closed sum window, carrying at "
+            f"most {MAX_RESULT_DIGITS} digits plus an optional sign."
+        ),
+        examples=["0"],
+    )
+    upper: CanonicalMultisetSumBound = Field(
+        description=(
+            "Canonical upper endpoint of the closed sum window, carrying at "
+            f"most {MAX_RESULT_DIGITS} digits plus an optional sign; "
+            "it must be at least lower."
+        ),
+        examples=["10"],
+    )
+
+    @model_validator(mode="after")
+    def require_nondecreasing_endpoints(self) -> Self:
+        if any(
+            abs(endpoint) >= 10**MAX_RESULT_DIGITS
+            for endpoint in (self.lower, self.upper)
+        ):
+            raise _validation_error(
+                "require_nondecreasing_endpoints",
+                f"sum window endpoints must carry at most {MAX_RESULT_DIGITS} digits",
+            )
+        lower, upper = self.as_integer_bounds()
+        if lower > upper:
+            raise _validation_error(
+                "require_nondecreasing_endpoints",
+                "sum window lower endpoint must not exceed upper",
+            )
+        return self
+
+    def as_integer_bounds(self) -> tuple[int, int]:
+        return (
+            self.lower,
+            self.upper,
+        )
+
+
+def _multiset_sum_source_values(source: FiniteIntegerSet) -> tuple[int, ...]:
+    for element in source.elements:
+        if abs(element) >= 10**MAX_ELEMENT_DIGITS:
+            raise _validation_error(
+                "_multiset_sum_source_values",
+                "multiset-sum source elements must carry at most "
+                f"{MAX_ELEMENT_DIGITS} digits",
+            )
+    values = tuple(source.elements)
+    if values != tuple(sorted(values)):
+        raise _validation_error(
+            "_multiset_sum_source_values",
+            "multiset-sum source elements must be in strictly increasing numeric order",
+        )
+    return values
+
+
+_MULTISET_SUM_SOURCE_DESCRIPTION = (
+    "A materialized finite set of distinct canonical integers in strictly "
+    "increasing numeric order; each element carries at "
+    f"most {MAX_ELEMENT_DIGITS} digits."
+)
+
+
+class MultisetSumRepresentationProfileRequest(StrictModel):
+    """Compute one complete fixed-arity unordered multiset-sum profile.
+
+    ``source`` is a materialized finite set in strictly increasing numeric order.
+    The operation inspects every nondecreasing source-index tuple of length
+    ``arity``. With a window, completeness and missing-row-as-zero semantics are
+    restricted to that closed interval; without one, every attainable sum is
+    returned. Admission bounds candidate enumeration, bigint growth, and the
+    worst-case exact support before execution.
+    """
+
+    source: FiniteIntegerSet = Field(
+        description=_MULTISET_SUM_SOURCE_DESCRIPTION,
+        examples=[{"elements": ["0", "1", "2"]}],
+    )
+    arity: int = Field(
+        ge=0,
+        le=MAX_ARITY,
+        description=(
+            f"Nonnegative multiset arity carrying at most "
+            f"{MAX_ARITY_DIGITS} decimal digits. Arity zero has "
+            "one empty multiset with sum zero, including when the source is "
+            "empty; admission derives the accepted envelope from candidate "
+            "work and predicted support rather than from this magnitude."
+        ),
+        examples=[2],
+    )
+    window: MultisetSumWindow | None = Field(
+        default=None,
+        description=(
+            "Optional closed sum interval. Null requests the complete profile; "
+            "a window returns every and only attainable sum inside that interval."
+        ),
+        examples=[None, {"lower": "0", "upper": "10"}],
+    )
+
+
+class MultisetSumRepresentationProfileResult(StrictModel):
+    """Source-bound exact multiplicities for one complete sum scope.
+
+    For each row ``s -> m``, ``m`` is the number of nondecreasing source-index
+    tuples of the declared arity summing to ``s``. Deserialization validates
+    the bounded canonical shape. Defining multiplicity evidence belongs to the
+    producing kernel's tests rather than result deserialization.
+    """
+
+    source: FiniteIntegerSet = Field(description=_MULTISET_SUM_SOURCE_DESCRIPTION)
+    arity: int = Field(ge=0, le=MAX_ARITY)
+    window: MultisetSumWindow | None = None
+    entries: tuple[RepresentationProfileEntry, ...] = Field(
+        default=(), max_length=MAX_SUPPORT_SIZE
+    )
+
+    @model_validator(mode="after")
+    def require_canonical_entries(self) -> Self:
+        sums = tuple(entry.sum for entry in self.entries)
+        if sums != tuple(sorted(set(sums))):
+            raise _validation_error(
+                "multiset_sum_profile_entries",
+                "multiset-sum entries must be sorted and unique",
+            )
+        return self
+
+    @classmethod
+    def _from_kernel(
+        cls,
+        source: FiniteIntegerSet,
+        arity: int,
+        window: MultisetSumWindow | None,
+        entries: tuple[RepresentationProfileEntry, ...],
+    ) -> Self:
+        return cls.model_construct(
+            source=source,
+            arity=arity,
+            window=window,
+            entries=entries,
+        )
+
+
+# ---------------------------------------------------------------------------
+# Complete indexed subset-sum profile
+# ---------------------------------------------------------------------------
+
+
+class SubsetSumProfileRequest(StrictModel):
+    """Compute every indexed subset-sum multiplicity, including the empty set.
+
+    Admission is result-sensitive: it bounds the exact sum span, the number of
+    source-selection vectors, sparse-DP transitions, multiplicity digits, and
+    worst-case serialized profile before the dynamic program begins.
+    """
+
+    source: Annotated[
+        IndexedIntegerSequence,
+        WithJsonSchema(indexed_sequence_item_ceiling(MAX_SUBSET_SUM_ITEMS)),
+    ] = Field(
+        description=(
+            "The ordered indexed integer sequence, at most 4,095 items. Each "
+            "position is selectable at most once; repeated values and zeros "
+            "remain distinct positions. Before execution, S=min(2^n, "
+            "positive_sum-negative_sum+1, product(m_v+1) over distinct "
+            f"nonzero values v) must fit {MAX_SUBSET_SUM_PROFILE_ENTRIES:,} "
+            f"rows, 2*n*S must not exceed {MAX_SUBSET_SUM_DP_TRANSITIONS:,} "
+            "dictionary transitions during construction. Returned support and "
+            "integer digit lengths use the same published structural bounds."
+        ),
+    )
+
+    @model_validator(mode="before")
+    @classmethod
+    def bound_raw_source(cls, value: object) -> object:
+        """Reject oversized raw sources before nested integer parsing.
+
+        Running a before validator moves field validation into Python
+        mode, where decoded JSON arrays no longer coerce to the declared
+        tuple shapes; normalize the source value list to a tuple on a
+        copied path so JSON invocation keeps working while the stored
+        sequence stays canonical. Container canonicalization preserves
+        element count and order, so the raw item-count bound is enforced
+        after it against either accepted container shape.
+        """
+
+        value = canonicalize_json_containers(value)
+
+        if not isinstance(value, Mapping):
+            return value
+        prepared: dict[str, object] = dict(value)
+        raw_source = prepared.get("source")
+        if isinstance(raw_source, Mapping):
+            source = dict(raw_source)
+            items = source.get("items")
+            if isinstance(items, (list, tuple)):
+                source["items"] = tuple(items)
+                prepared["source"] = source
+                if len(items) > MAX_SUBSET_SUM_ITEMS:
+                    raise _validation_error(
+                        "bound_raw_source",
+                        "subset-sum profile source exceeds the "
+                        f"{MAX_SUBSET_SUM_ITEMS:,}-item profile bound",
+                    )
+            else:
+                prepared["source"] = source
+        return prepared
+
+    @model_validator(mode="after")
+    def require_bounded_source_shape(self) -> Self:
+        """Keep the declared request container limit for typed callers too."""
+
+        if len(self.source.items) > MAX_SUBSET_SUM_ITEMS:
+            raise _validation_error(
+                "bound_raw_source",
+                "subset-sum profile source exceeds the "
+                f"{MAX_SUBSET_SUM_ITEMS:,}-item profile bound",
+            )
+        return self
+
+
+# ---------------------------------------------------------------------------
+# Additive energy
+# ---------------------------------------------------------------------------
+
+
+class AdditiveEnergyRequest(StrictModel):
+    """Compute the additive energy ``E(A, B) = sum_x r_{A+B}(x)^2``.
+
+    The complete Cartesian product contains at most 65,536 source pairs.
+    """
+
+    left: FiniteIntegerSet
+    right: FiniteIntegerSet
+
+
+class AdditiveEnergyResult(StrictModel):
+    """Exact additive energy and its decomposition by sum."""
+
+    left: FiniteIntegerSet
+    right: FiniteIntegerSet
+    energy: int = Field(ge=0)
+    decomposition: tuple[RepresentationProfileEntry, ...] = Field(default=())
+
+    @model_validator(mode="after")
+    def require_canonical_decomposition(self) -> Self:
+        sums = tuple(entry.sum for entry in self.decomposition)
+        if tuple(sums) != tuple(sorted(set(sums))):
+            raise _validation_error(
+                "require_canonical_decomposition",
+                "additive energy sums must be sorted and unique",
+            )
+        if any(entry.multiplicity <= 0 for entry in self.decomposition):
+            raise _validation_error(
+                "require_canonical_decomposition",
+                "additive energy multiplicities must be positive",
+            )
+        return self
+
+    @classmethod
+    def _from_kernel(
+        cls,
+        left: FiniteIntegerSet,
+        right: FiniteIntegerSet,
+        energy: int,
+        decomposition: tuple[RepresentationProfileEntry, ...],
+    ) -> Self:
+        return cls.model_construct(
+            left=left, right=right, energy=energy, decomposition=decomposition
+        )
+
+
+# ---------------------------------------------------------------------------
+# Sumset cardinality
+# ---------------------------------------------------------------------------
+
+
+class SumsetCardinalityRequest(StrictModel):
+    """Compute ``|A + B|`` (the support cardinality of ``r_{A+B}``).
+
+    The complete Cartesian product contains at most 65,536 source pairs.
+    """
+
+    left: FiniteIntegerSet
+    right: FiniteIntegerSet
+
+
+class SumsetCardinalityResult(StrictModel):
+    """Cardinality of the sumset and its canonical finite-set support."""
+
+    left: FiniteIntegerSet
+    right: FiniteIntegerSet
+    cardinality: int = Field(ge=0)
+    support: FiniteIntegerSet
+
+    @model_validator(mode="after")
+    def require_canonical_support(self) -> Self:
+        sums = list(self.support.elements)
+        if tuple(sums) != tuple(sorted(set(sums))):
+            raise _validation_error(
+                "require_canonical_support", "sumset support must be sorted and unique"
+            )
+        return self
+
+    @classmethod
+    def _from_kernel(
+        cls, left: FiniteIntegerSet, right: FiniteIntegerSet, support: FiniteIntegerSet
+    ) -> Self:
+        return cls.model_construct(
+            left=left,
+            right=right,
+            cardinality=len(support.elements),
+            support=support,
+        )
+
+
+# ---------------------------------------------------------------------------
+# Direct sum / tiling predicate in Z_n
+# ---------------------------------------------------------------------------
+
+
+class DirectSumPredicateRequest(StrictModel):
+    """Decide whether ``A (\\oplus) B = Z_n`` inside a finite cyclic group.
+
+    The complete Cartesian product contains at most 65,536 source pairs.
+    """
+
+    modulus: int = Field(gt=1, le=_MAX_RESULT_SIZE)
+    left: FiniteIntegerSet
+    right: FiniteIntegerSet
+
+
+class DirectSumPredicateResult(StrictModel):
+    """Whether the direct sum tiles ``Z_n`` and witnesses/counterexamples."""
+
+    left: FiniteIntegerSet
+    right: FiniteIntegerSet
+    holds: bool
+    modulus: int = Field(gt=1)
+    representatives: tuple[ExactInteger, ...] = Field(default=())
+    collisions: tuple[ExactInteger, ...] = Field(default=())
+    missing: tuple[ExactInteger, ...] = Field(default=())
+
+    @model_validator(mode="after")
+    def require_canonical_diagnostics(self) -> Self:
+        for name in ("collisions", "missing"):
+            values = list(getattr(self, name))
+            if values != sorted(set(values)):
+                raise _validation_error(
+                    "require_canonical_diagnostics",
+                    f"direct-sum {name} values must be sorted and unique",
+                )
+        return self
+
+    @classmethod
+    def _from_kernel(
+        cls,
+        *,
+        left: FiniteIntegerSet,
+        right: FiniteIntegerSet,
+        holds: bool,
+        modulus: int,
+        representatives: tuple[ExactInteger, ...],
+        collisions: tuple[ExactInteger, ...],
+        missing: tuple[ExactInteger, ...],
+    ) -> Self:
+        return cls.model_construct(
+            holds=holds,
+            modulus=modulus,
+            left=left,
+            right=right,
+            representatives=representatives,
+            collisions=collisions,
+            missing=missing,
+        )
+
+
+__all__ = [
+    "AdditiveEnergyRequest",
+    "AdditiveEnergyResult",
+    "DirectSumPredicateRequest",
+    "DirectSumPredicateResult",
+    "FiniteCyclicGroup",
+    "FiniteIntegerSet",
+    "MultisetSumRepresentationProfileRequest",
+    "MultisetSumRepresentationProfileResult",
+    "MultisetSumWindow",
+    "OrderedDifferenceCollision",
+    "OrderedDifferenceEntry",
+    "OrderedDifferencePair",
+    "OrderedDifferenceProfileRequest",
+    "OrderedDifferenceProfileResult",
+    "RepresentationProfileEntry",
+    "RepresentationProfileRequest",
+    "RepresentationProfileResult",
+    "SubsetSumProfileRequest",
+    "SumsetCardinalityRequest",
+    "SumsetCardinalityResult",
+]
+
+
+class OrderedDifferenceProfileRequest(StrictModel):
+    """Compute the ordered-difference profile r_{A-A}(v) for a finite set in Z^d.
+
+    Vectors must be distinct, share a common dimension up to the parser ceiling,
+    and carry 6-digit coordinates. Operation admission combines dimension with
+    set size before constructing the complete pair profile.
+    """
+
+    vectors: IntegerVectorSet = Field(
+        description=(
+            f"Finite set of distinct integer vectors in Z^d with 1<=d<={_MAX_DIMENSION}, each "
+            "coordinate bounded to at most 6 digits in magnitude (abs value "
+            f"<10^{_MAX_COORDINATE_DIGITS}), all vectors share the same dimension, "
+            f"and vector entries are unique; set size at most {_MAX_VECTOR_SET_SIZE}."
+        ),
+    )
+
+
+class OrderedDifferencePair(StrictModel):
+    """One ordered source pair (i, j) with i != j."""
+
+    left_index: int = Field(ge=0)
+    right_index: int = Field(ge=0)
+
+
+class OrderedDifferenceCollision(StrictModel):
+    """Two distinct source pairs claiming one common nonzero difference.
+
+    Decoding checks shape and pair order, not the source-bound arithmetic.
+    """
+
+    difference: IntegerVector
+    pairs: tuple[OrderedDifferencePair, OrderedDifferencePair]
+
+    @model_validator(mode="after")
+    def require_canonical_pair_order(self) -> Self:
+        keys = tuple((pair.left_index, pair.right_index) for pair in self.pairs)
+        if any(left == right for left, right in keys) or keys[0] >= keys[1]:
+            raise _validation_error(
+                "collision_pair_order",
+                "collision requires two distinct nonreflexive source pairs in lexicographic order",
+            )
+        return self
+
+
+class OrderedDifferenceEntry(StrictModel):
+    """One nonzero difference vector and its ordered source pairs.
+
+    ``difference`` is the domain's canonical ``IntegerVector`` value so exact
+    differences compose downstream without reconstruction; difference
+    coordinates may carry one more digit than request coordinates because a
+    difference of two bounded integers can grow by one digit.
+    """
+
+    difference: IntegerVector
+    multiplicity: int = Field(gt=0, le=_MAX_TOTAL_ORDERED_PAIRS)
+    pairs: tuple[OrderedDifferencePair, ...] = Field(
+        default=(), max_length=_MAX_TOTAL_ORDERED_PAIRS
+    )
+
+    @model_validator(mode="after")
+    def require_canonical(self) -> Self:
+        for pair in self.pairs:
+            if pair.left_index == pair.right_index:
+                raise _validation_error(
+                    "require_canonical", "pair indices must be distinct"
+                )
+        if self.pairs != tuple(
+            sorted(self.pairs, key=lambda pair: (pair.left_index, pair.right_index))
+        ):
+            raise _validation_error(
+                "require_canonical", "pair indices must be lexicographically ordered"
+            )
+        if len(set(self.pairs)) != len(self.pairs):
+            raise _validation_error("require_canonical", "pair indices must be unique")
+        return self
+
+
+class OrderedDifferenceProfileResult(StrictModel):
+    """Complete ordered-difference profile for a finite set in Z^d."""
+
+    vectors: IntegerVectorSet
+    dimension: int = Field(ge=1, le=_MAX_DIMENSION)
+    set_size: int = Field(ge=1, le=_MAX_VECTOR_SET_SIZE)
+    total_ordered_pairs: int = Field(ge=0, le=_MAX_TOTAL_ORDERED_PAIRS)
+    support_size: int = Field(ge=0, le=_MAX_TOTAL_ORDERED_PAIRS)
+    max_multiplicity: int = Field(ge=0, le=_MAX_TOTAL_ORDERED_PAIRS)
+    entries: tuple[OrderedDifferenceEntry, ...] = Field(default=())
+    has_repeated_difference: bool = False
+    first_collision: OrderedDifferenceCollision | None = Field(
+        default=None,
+        description=(
+            "Selected repeated-difference claim: the lexicographically first repeated "
+            "difference and its first two lexicographically ordered source pairs. "
+            "Pairs may share a source index. Null when no difference repeats."
+        ),
+    )
+
+    @model_validator(mode="after")
+    def require_vectors(self) -> Self:
+        # The canonical vector-set value enforces distinctness, uniform
+        # bounded dimension, and nonemptiness.
+        if len(self.vectors.vectors) != self.set_size:
+            raise _validation_error(
+                "require_vectors", "vectors length must equal set_size"
+            )
+        if len(self.vectors.vectors[0].coordinates) != self.dimension:
+            raise _validation_error("require_vectors", "dimension must match vectors")
+        return self
+
+    @model_validator(mode="after")
+    def require_entries(self) -> Self:
+        if self.entries:
+            _check_entries_sorted(self.entries)
+            if any(
+                len(entry.difference.coordinates) != self.dimension
+                for entry in self.entries
+            ):
+                raise _validation_error(
+                    "require_entries",
+                    "difference vectors must match the source dimension",
+                )
+            if any(
+                pair.left_index >= self.set_size or pair.right_index >= self.set_size
+                for entry in self.entries
+                for pair in entry.pairs
+            ):
+                raise _validation_error(
+                    "require_entries", "pair indices must belong to the source set"
+                )
+        return self
+
+    @model_validator(mode="after")
+    def require_collision_axes(self) -> Self:
+        if self.first_collision is not None:
+            if len(self.first_collision.difference.coordinates) != self.dimension:
+                raise _validation_error(
+                    "collision_axes",
+                    "collision difference must match the source dimension",
+                )
+            if any(
+                pair.left_index >= self.set_size or pair.right_index >= self.set_size
+                for pair in self.first_collision.pairs
+            ):
+                raise _validation_error(
+                    "collision_indices",
+                    "collision indices must belong to the source set",
+                )
+        return self
+
+    @classmethod
+    def _from_kernel(
+        cls,
+        vectors: IntegerVectorSet,
+        *,
+        dimension: int,
+        total_ordered_pairs: int,
+        support_size: int,
+        max_multiplicity: int,
+        entries: tuple[OrderedDifferenceEntry, ...],
+        has_repeated_difference: bool,
+        first_collision: OrderedDifferenceCollision | None,
+    ) -> Self:
+        return cls.model_construct(
+            vectors=vectors,
+            dimension=dimension,
+            set_size=len(vectors.vectors),
+            total_ordered_pairs=total_ordered_pairs,
+            support_size=support_size,
+            max_multiplicity=max_multiplicity,
+            entries=entries,
+            has_repeated_difference=has_repeated_difference,
+            first_collision=first_collision,
+        )

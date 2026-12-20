@@ -1,0 +1,108 @@
+{
+  "result": {
+    "fiber_checks": [
+      {
+        "cokernel_dimension": 2,
+        "matrix_rank": 0,
+        "point": {
+          "x": {
+            "numerator": 0,
+            "denominator": 1
+          },
+          "y": {
+            "numerator": 0,
+            "denominator": 1
+          }
+        }
+      },
+      {
+        "cokernel_dimension": 0,
+        "matrix_rank": 2,
+        "point": {
+          "x": {
+            "numerator": 1,
+            "denominator": 1
+          },
+          "y": {
+            "numerator": 0,
+            "denominator": 1
+          }
+        }
+      },
+      {
+        "cokernel_dimension": 0,
+        "matrix_rank": 2,
+        "point": {
+          "x": {
+            "numerator": 0,
+            "denominator": 1
+          },
+          "y": {
+            "numerator": 1,
+            "denominator": 1
+          }
+        }
+      },
+      {
+        "cokernel_dimension": 0,
+        "matrix_rank": 2,
+        "point": {
+          "x": {
+            "numerator": 1,
+            "denominator": 1
+          },
+          "y": {
+            "numerator": 1,
+            "denominator": 1
+          }
+        }
+      }
+    ],
+    "global_repair": "GLOBAL_FITTING_IDEAL_REPLACES_ARBITRARY_UNION",
+    "ideal_generators": [
+      {
+        "terms": [
+          {
+            "coefficient": {
+              "numerator": 1,
+              "denominator": 1
+            },
+            "exponents": [
+              2,
+              0
+            ]
+          }
+        ]
+      },
+      {
+        "terms": [
+          {
+            "coefficient": {
+              "numerator": 1,
+              "denominator": 1
+            },
+            "exponents": [
+              1,
+              1
+            ]
+          }
+        ]
+      },
+      {
+        "terms": [
+          {
+            "coefficient": {
+              "numerator": 1,
+              "denominator": 1
+            },
+            "exponents": [
+              0,
+              2
+            ]
+          }
+        ]
+      }
+    ],
+    "tensor_repair": "RIGHT_EXACTNESS_SUFFICES_RESIDUE_FIELD_NOT_FLAT_IN_GENERAL"
+  }
+}

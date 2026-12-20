@@ -1,0 +1,138 @@
+"""Typed contracts for contiguous-sum representation profiles."""
+
+from __future__ import annotations
+
+from typing import Annotated, Self
+
+from pydantic import ConfigDict, Field, StrictInt, model_validator
+
+from jacobian._exact import DecimalIntegerEncoding
+from jacobian._models import StrictModel
+
+# The segmented regime stores one residual and one divisor count per requested
+# integer. The high-magnitude regime factors each requested integer directly,
+# so its width is deliberately narrower than the dense interval regime.
+MAX_INTERVAL_WIDTH: int = 100_000
+MAX_PROFILE_INTEGER_DIGITS: int = 20
+MAX_FACTORING_INTERVAL_WIDTH: int = 128
+MAX_INTERVAL_WORK: int = 6_000_000
+MAX_SEGMENTED_SIEVE_UPPER: int = 10**12
+MAX_FACTORING_WORK_SECONDS: int = 60
+
+ContiguousSumInteger = Annotated[
+    int,
+    DecimalIntegerEncoding(max_digits=MAX_PROFILE_INTEGER_DIGITS),
+]
+
+
+class ContiguousSumProfileRequest(StrictModel):
+    """A bounded closed positive interval [L, U] for contiguous-sum profiling.
+
+    Endpoints are strict positive integers of at most 20 decimal digits. The
+    interval contains at most 100,000 integers; intervals above 10**12 use
+    direct factorization and therefore contain at most 128 integers.
+    """
+
+    model_config = ConfigDict(
+        json_schema_extra={
+            "description": (
+                "A closed positive integer interval [lower_bound, upper_bound]. "
+                f"Endpoints must be strict integers with at most "
+                f"{MAX_PROFILE_INTEGER_DIGITS} decimal digits. The interval "
+                f"contains at most {MAX_INTERVAL_WIDTH:,} integers; intervals "
+                f"above {MAX_SEGMENTED_SIEVE_UPPER:,} use direct factorization "
+                f"and contain at most {MAX_FACTORING_INTERVAL_WIDTH} integers."
+            ),
+            "x-jacobian-bounds": {
+                "max_interval_width": MAX_INTERVAL_WIDTH,
+                "max_profile_integer_digits": MAX_PROFILE_INTEGER_DIGITS,
+                "max_factoring_interval_width": MAX_FACTORING_INTERVAL_WIDTH,
+                "max_interval_work": MAX_INTERVAL_WORK,
+                "segmented_sieve_upper": MAX_SEGMENTED_SIEVE_UPPER,
+                "max_factoring_work_seconds": MAX_FACTORING_WORK_SECONDS,
+            },
+        }
+    )
+
+    lower_bound: ContiguousSumInteger = Field(
+        description=(
+            "Inclusive lower endpoint as a canonical positive decimal integer "
+            f"with at most {MAX_PROFILE_INTEGER_DIGITS} digits."
+        ),
+    )
+    upper_bound: ContiguousSumInteger = Field(
+        description=(
+            "Inclusive upper endpoint as a canonical positive decimal integer "
+            f"with at most {MAX_PROFILE_INTEGER_DIGITS} digits."
+        ),
+    )
+
+
+class ContiguousSumProfileRow(StrictModel):
+    """One (n, count) pair where count is the number of contiguous-sum representations."""
+
+    n: ContiguousSumInteger
+    representation_count: StrictInt = Field(ge=1)
+
+
+class ContiguousSumProfileResult(StrictModel):
+    """Complete profile over a closed interval."""
+
+    lower_bound: ContiguousSumInteger
+    upper_bound: ContiguousSumInteger
+    rows: tuple[ContiguousSumProfileRow, ...] = Field(
+        min_length=0, max_length=MAX_INTERVAL_WIDTH
+    )
+
+    @classmethod
+    def _complete_from_kernel(
+        cls,
+        *,
+        interval: range,
+        counts: tuple[int, ...],
+    ) -> Self:
+        """Build a complete profile using the plan that bounded its kernel."""
+
+        if len(counts) != len(interval):
+            raise RuntimeError("contiguous-sum kernel returned the wrong row count")
+        rows = tuple(
+            ContiguousSumProfileRow(n=n, representation_count=count)
+            for n, count in zip(
+                interval,
+                counts,
+                strict=True,
+            )
+        )
+        return cls.model_construct(
+            lower_bound=interval.start,
+            upper_bound=interval.stop - 1,
+            rows=rows,
+        )
+
+    @model_validator(mode="after")
+    def require_ordered_interval_rows(self) -> Self:
+        lower = self.lower_bound
+        upper = self.upper_bound
+        if lower < 1 or upper < lower:
+            raise ValueError("result endpoints must form a positive interval")
+        expected_width = upper - lower + 1
+        if len(self.rows) != expected_width:
+            raise ValueError("a complete profile has one row per interval integer")
+        for expected, row in zip(range(lower, upper + 1), self.rows, strict=True):
+            if row.n != expected:
+                raise ValueError("profile rows must be ordered over the interval")
+        return self
+
+
+__all__ = [
+    "MAX_FACTORING_INTERVAL_WIDTH",
+    "MAX_FACTORING_WORK_SECONDS",
+    "MAX_INTERVAL_WIDTH",
+    "MAX_INTERVAL_WORK",
+    "MAX_PROFILE_INTEGER_DIGITS",
+    "MAX_SEGMENTED_SIEVE_UPPER",
+    "ContiguousSumInteger",
+    "ContiguousSumProfileRequest",
+    "ContiguousSumProfileResult",
+    "ContiguousSumProfileRow",
+]

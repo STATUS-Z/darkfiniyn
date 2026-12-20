@@ -1,0 +1,201 @@
+{
+  "result": {
+    "formal_selected_indices": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "intended_selected_indices": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "rank": 4,
+    "residuals": [
+      [
+        {
+          "denominator": 1,
+          "numerator": 1
+        },
+        {
+          "denominator": 1,
+          "numerator": 1
+        },
+        {
+          "denominator": 1,
+          "numerator": 1
+        },
+        {
+          "denominator": 1,
+          "numerator": 1
+        },
+        {
+          "denominator": 1,
+          "numerator": 1
+        }
+      ],
+      [
+        {
+          "denominator": 5,
+          "numerator": 4
+        },
+        {
+          "denominator": 5,
+          "numerator": -6
+        },
+        {
+          "denominator": 5,
+          "numerator": 4
+        },
+        {
+          "denominator": 5,
+          "numerator": -6
+        },
+        {
+          "denominator": 5,
+          "numerator": 4
+        }
+      ],
+      [
+        {
+          "denominator": 3,
+          "numerator": 2
+        },
+        {
+          "denominator": 1,
+          "numerator": 1
+        },
+        {
+          "denominator": 3,
+          "numerator": -4
+        },
+        {
+          "denominator": 1,
+          "numerator": -1
+        },
+        {
+          "denominator": 3,
+          "numerator": 2
+        }
+      ],
+      [
+        {
+          "denominator": 7,
+          "numerator": 4
+        },
+        {
+          "denominator": 7,
+          "numerator": -8
+        },
+        {
+          "denominator": 7,
+          "numerator": -8
+        },
+        {
+          "denominator": 7,
+          "numerator": 8
+        },
+        {
+          "denominator": 7,
+          "numerator": 4
+        }
+      ],
+      [
+        {
+          "denominator": 1,
+          "numerator": 0
+        },
+        {
+          "denominator": 1,
+          "numerator": 0
+        },
+        {
+          "denominator": 1,
+          "numerator": 0
+        },
+        {
+          "denominator": 1,
+          "numerator": 0
+        },
+        {
+          "denominator": 1,
+          "numerator": 0
+        }
+      ],
+      [
+        {
+          "denominator": 1,
+          "numerator": 0
+        },
+        {
+          "denominator": 1,
+          "numerator": 0
+        },
+        {
+          "denominator": 1,
+          "numerator": 0
+        },
+        {
+          "denominator": 1,
+          "numerator": 0
+        },
+        {
+          "denominator": 1,
+          "numerator": 0
+        }
+      ]
+    ],
+    "vectors": [
+      [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      [
+        1,
+        -1,
+        1,
+        -1,
+        1
+      ],
+      [
+        1,
+        1,
+        -1,
+        -1,
+        1
+      ],
+      [
+        1,
+        -1,
+        -1,
+        1,
+        1
+      ],
+      [
+        4,
+        0,
+        0,
+        0,
+        4
+      ],
+      [
+        2,
+        -2,
+        4,
+        0,
+        2
+      ]
+    ],
+    "zero_residual_indices": [
+      4,
+      5
+    ]
+  }
+}

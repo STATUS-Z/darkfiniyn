@@ -1,0 +1,254 @@
+{
+    "public_notes": "Choose an integer `dimension` from 8 through 14. Each of `pattern`, `low_rank_completion`, and `full_rank_completion` must have exactly `dimension` rows and exactly `dimension` entries in every row. All entries must be binary integers (0 or 1). The verifier replays the task-specific mathematical predicate from the submitted result.",
+    "schema_definitions": {
+        "bit": {
+            "maximum": 1,
+            "minimum": 0,
+            "type": "integer"
+        },
+        "matrix_10": {
+            "items": {
+                "items": {
+                    "$ref": "#/$defs/bit"
+                },
+                "maxItems": 10,
+                "minItems": 10,
+                "type": "array"
+            },
+            "maxItems": 10,
+            "minItems": 10,
+            "type": "array"
+        },
+        "matrix_11": {
+            "items": {
+                "items": {
+                    "$ref": "#/$defs/bit"
+                },
+                "maxItems": 11,
+                "minItems": 11,
+                "type": "array"
+            },
+            "maxItems": 11,
+            "minItems": 11,
+            "type": "array"
+        },
+        "matrix_12": {
+            "items": {
+                "items": {
+                    "$ref": "#/$defs/bit"
+                },
+                "maxItems": 12,
+                "minItems": 12,
+                "type": "array"
+            },
+            "maxItems": 12,
+            "minItems": 12,
+            "type": "array"
+        },
+        "matrix_13": {
+            "items": {
+                "items": {
+                    "$ref": "#/$defs/bit"
+                },
+                "maxItems": 13,
+                "minItems": 13,
+                "type": "array"
+            },
+            "maxItems": 13,
+            "minItems": 13,
+            "type": "array"
+        },
+        "matrix_14": {
+            "items": {
+                "items": {
+                    "$ref": "#/$defs/bit"
+                },
+                "maxItems": 14,
+                "minItems": 14,
+                "type": "array"
+            },
+            "maxItems": 14,
+            "minItems": 14,
+            "type": "array"
+        },
+        "matrix_8": {
+            "items": {
+                "items": {
+                    "$ref": "#/$defs/bit"
+                },
+                "maxItems": 8,
+                "minItems": 8,
+                "type": "array"
+            },
+            "maxItems": 8,
+            "minItems": 8,
+            "type": "array"
+        },
+        "matrix_9": {
+            "items": {
+                "items": {
+                    "$ref": "#/$defs/bit"
+                },
+                "maxItems": 9,
+                "minItems": 9,
+                "type": "array"
+            },
+            "maxItems": 9,
+            "minItems": 9,
+            "type": "array"
+        },
+        "result": {
+            "additionalProperties": false,
+            "oneOf": [
+                {
+                    "properties": {
+                        "dimension": {
+                            "const": 8
+                        },
+                        "full_rank_completion": {
+                            "$ref": "#/$defs/matrix_8"
+                        },
+                        "low_rank_completion": {
+                            "$ref": "#/$defs/matrix_8"
+                        },
+                        "pattern": {
+                            "$ref": "#/$defs/matrix_8"
+                        }
+                    }
+                },
+                {
+                    "properties": {
+                        "dimension": {
+                            "const": 9
+                        },
+                        "full_rank_completion": {
+                            "$ref": "#/$defs/matrix_9"
+                        },
+                        "low_rank_completion": {
+                            "$ref": "#/$defs/matrix_9"
+                        },
+                        "pattern": {
+                            "$ref": "#/$defs/matrix_9"
+                        }
+                    }
+                },
+                {
+                    "properties": {
+                        "dimension": {
+                            "const": 10
+                        },
+                        "full_rank_completion": {
+                            "$ref": "#/$defs/matrix_10"
+                        },
+                        "low_rank_completion": {
+                            "$ref": "#/$defs/matrix_10"
+                        },
+                        "pattern": {
+                            "$ref": "#/$defs/matrix_10"
+                        }
+                    }
+                },
+                {
+                    "properties": {
+                        "dimension": {
+                            "const": 11
+                        },
+                        "full_rank_completion": {
+                            "$ref": "#/$defs/matrix_11"
+                        },
+                        "low_rank_completion": {
+                            "$ref": "#/$defs/matrix_11"
+                        },
+                        "pattern": {
+                            "$ref": "#/$defs/matrix_11"
+                        }
+                    }
+                },
+                {
+                    "properties": {
+                        "dimension": {
+                            "const": 12
+                        },
+                        "full_rank_completion": {
+                            "$ref": "#/$defs/matrix_12"
+                        },
+                        "low_rank_completion": {
+                            "$ref": "#/$defs/matrix_12"
+                        },
+                        "pattern": {
+                            "$ref": "#/$defs/matrix_12"
+                        }
+                    }
+                },
+                {
+                    "properties": {
+                        "dimension": {
+                            "const": 13
+                        },
+                        "full_rank_completion": {
+                            "$ref": "#/$defs/matrix_13"
+                        },
+                        "low_rank_completion": {
+                            "$ref": "#/$defs/matrix_13"
+                        },
+                        "pattern": {
+                            "$ref": "#/$defs/matrix_13"
+                        }
+                    }
+                },
+                {
+                    "properties": {
+                        "dimension": {
+                            "const": 14
+                        },
+                        "full_rank_completion": {
+                            "$ref": "#/$defs/matrix_14"
+                        },
+                        "low_rank_completion": {
+                            "$ref": "#/$defs/matrix_14"
+                        },
+                        "pattern": {
+                            "$ref": "#/$defs/matrix_14"
+                        }
+                    }
+                }
+            ],
+            "properties": {
+                "defects": {
+                    "const": [
+                        "BAND_SUPPORT_DOES_NOT_IMPLY_SYMMETRY",
+                        "EXISTENCE_OF_FULL_RANK_COMPLETION_DOES_NOT_LOWER_BOUND_MINIMUM"
+                    ]
+                },
+                "dimension": {
+                    "maximum": 14,
+                    "minimum": 8,
+                    "type": "integer"
+                },
+                "full_rank_completion": {
+                    "type": "array"
+                },
+                "low_rank_completion": {
+                    "type": "array"
+                },
+                "pattern": {
+                    "type": "array"
+                }
+            },
+            "required": [
+                "dimension",
+                "defects",
+                "pattern",
+                "low_rank_completion",
+                "full_rank_completion"
+            ],
+            "type": "object"
+        }
+    },
+    "schema_version": "1",
+    "submission_path": "/app/submission.json",
+    "submission_result": {
+        "$ref": "#/$defs/result"
+    },
+    "task_id": "jacobian/gf2-matrix-completion-quantifier-audit"
+}

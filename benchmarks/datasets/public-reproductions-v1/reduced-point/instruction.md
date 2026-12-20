@@ -1,0 +1,12 @@
+# Reduced integral homology of a simplicial complex
+
+Compute the reduced integral homology of the simplicial complex in `input.json`. Return the free ranks and the torsion coefficients per degree. Write `submission.json` to the exact agent-visible `submission_schema.json`.
+
+<!-- BEGIN PUBLIC CONTRACT SUBMISSION BLOCK -->
+## Submission
+
+The verifier replays the task-specific mathematical predicate from the submitted result.
+
+Write `/app/submission.json` to the exact schema in `environment/submission_schema.json`. The submission requires a typed `result`.
+
+<!-- END PUBLIC CONTRACT SUBMISSION BLOCK -->

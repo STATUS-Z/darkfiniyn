@@ -1,0 +1,298 @@
+"""Contracts and kernels for exact prime-affine interval operations."""
+
+from __future__ import annotations
+
+from typing import Annotated, Self
+
+from pydantic import Field, StrictInt, model_validator
+
+from jacobian._exact import DecimalIntegerEncoding
+from jacobian._models import StrictModel
+from jacobian.math.number_theory.affine_forms.values import MAX_AFFINE_COMPONENT_DIGITS
+from jacobian.math.number_theory.prime_affine_forms._admissibility import (
+    _admit_primitive_tuple,
+)
+from jacobian.math.number_theory.prime_affine_forms._kernel import (
+    MAX_DETERMINISTIC_PRIME_INPUT,
+)
+from jacobian.math.number_theory.prime_affine_forms._models import (
+    _digits,
+    _validation_error,
+)
+from jacobian.math.number_theory.prime_affine_forms.values import (
+    MAX_AFFINE_FORMS,
+    PrimeAffineTuple,
+)
+
+MAX_INTERVAL_EVALUATIONS = 100_000
+MAX_INTERVAL_ENUMERATION_CELLS = 65_536
+
+# Endpoint syntax is neutral canonical integer grammar. Its effective size is
+# bounded from the source before parsing, so cancellation intervals are not
+# rejected by a fixed syntax cap.
+IntervalEndpointInteger = Annotated[int, DecimalIntegerEncoding(max_digits=257)]
+DeterministicPrimeInteger = Annotated[
+    int,
+    DecimalIntegerEncoding(max_digits=20),
+]
+
+
+def _parse_interval(lower: int, upper: int) -> tuple[int, int, int]:
+    lower_value = lower
+    upper_value = upper
+    if lower_value > upper_value:
+        raise _validation_error(
+            "interval lower endpoint must not exceed upper endpoint"
+        )
+    return lower_value, upper_value, upper_value - lower_value + 1
+
+
+def require_bounded_affine_endpoints(
+    source: PrimeAffineTuple,
+    *values: int,
+    label: str,
+) -> None:
+    """Reject endpoints that cannot yield a bounded affine value before parsing.
+
+    If ``|a*n + b|`` has at most ``C`` digits and ``a`` is nonzero, then
+    ``n`` has at most ``max(C, digits(b)) + 1`` digits.  This keeps cancelling
+    shifts admissible while rejecting oversized input before bigint conversion.
+    """
+
+    if any(type(value) is not int for value in values):
+        raise _validation_error(f"{label} endpoints must be integers")
+    maximum_digits = (
+        max(
+            MAX_AFFINE_COMPONENT_DIGITS,
+            *(_digits(form.constant) for form in source.forms),
+        )
+        + 1
+    )
+    if any(_digits(value) > maximum_digits for value in values):
+        raise _validation_error(
+            f"{label} endpoint exceeds the {maximum_digits}-digit "
+            "source-sensitive pre-parse bound"
+        )
+
+
+def _interval_value_digit_bound(
+    source: PrimeAffineTuple, lower: int, upper: int
+) -> int:
+    maximum_digits = 1
+    for form in source.forms:
+        values = (form.evaluate(lower), form.evaluate(upper))
+        maximum_digits = max(maximum_digits, *(_digits(value) for value in values))
+        if max(values) > MAX_DETERMINISTIC_PRIME_INPUT:
+            raise _validation_error(
+                "a positive affine value exceeds SymPy's deterministic primality "
+                f"range 0..{MAX_DETERMINISTIC_PRIME_INPUT}"
+            )
+    return maximum_digits
+
+
+class PrimeAffineIntervalCountRequest(StrictModel):
+    """Count all positive-prime affine tuples on one closed integer interval."""
+
+    source: PrimeAffineTuple
+    lower: IntervalEndpointInteger = Field(
+        description="Canonical lower endpoint of a nonempty closed integer interval."
+    )
+    upper: IntervalEndpointInteger = Field(
+        description="Canonical upper endpoint, required to be at least lower."
+    )
+
+
+def _admit_interval_count(
+    source: PrimeAffineTuple,
+    lower_text: int,
+    upper_text: int,
+) -> tuple[int, int, int, int]:
+    _admit_primitive_tuple(source)
+    require_bounded_affine_endpoints(source, lower_text, upper_text, label="interval")
+    lower, upper, interval_size = _parse_interval(lower_text, upper_text)
+    value_digits = _interval_value_digit_bound(source, lower, upper)
+    evaluations = interval_size * source.form_count
+    if evaluations > MAX_INTERVAL_EVALUATIONS:
+        raise _validation_error(
+            f"interval needs {evaluations} affine evaluations, exceeding "
+            f"{MAX_INTERVAL_EVALUATIONS}"
+        )
+    return lower, upper, interval_size, value_digits
+
+
+def _admit_interval_enumerate(
+    source: PrimeAffineTuple,
+    lower_text: int,
+    upper_text: int,
+) -> tuple[int, int, int]:
+    lower, upper, interval_size, _value_digits = _admit_interval_count(
+        source, lower_text, upper_text
+    )
+    result_cells = interval_size * (source.form_count + 1)
+    if result_cells > MAX_INTERVAL_ENUMERATION_CELLS:
+        raise _validation_error(
+            f"interval enumeration may need {result_cells} result cells, "
+            f"exceeding {MAX_INTERVAL_ENUMERATION_CELLS}"
+        )
+    return lower, upper, interval_size
+
+
+class PrimeAffineIntervalEnumerateRequest(PrimeAffineIntervalCountRequest):
+    """Enumerate all positive-prime affine tuples on a stricter output envelope."""
+
+
+class PrimePatternMatch(StrictModel):
+    parameter: IntervalEndpointInteger
+    prime_values: tuple[DeterministicPrimeInteger, ...] = Field(
+        min_length=1, max_length=MAX_AFFINE_FORMS
+    )
+
+
+class PrimePatternIntervalCountResult(StrictModel):
+    source: PrimeAffineTuple
+    lower: IntervalEndpointInteger
+    upper: IntervalEndpointInteger
+    interval_size: StrictInt = Field(ge=1)
+    affine_values_examined: StrictInt = Field(ge=1)
+    match_count: StrictInt = Field(ge=0)
+    first_match: IntervalEndpointInteger | None = None
+    last_match: IntervalEndpointInteger | None = None
+
+    @model_validator(mode="after")
+    def require_interval_shape(self) -> Self:
+        lower, upper, interval_size = _parse_interval(self.lower, self.upper)
+        if self.interval_size != interval_size:
+            raise _validation_error("interval_size must equal upper-lower+1")
+        if self.affine_values_examined != interval_size * self.source.form_count:
+            raise _validation_error(
+                "affine_values_examined does not match the complete interval"
+            )
+        if (self.first_match is None) != (self.last_match is None):
+            raise _validation_error(
+                "first_match and last_match must be both present or absent"
+            )
+        if (self.match_count == 0) != (self.first_match is None):
+            raise _validation_error(
+                "match endpoints must be present if and only if match_count is positive"
+            )
+        if self.match_count > interval_size:
+            raise _validation_error("match_count cannot exceed interval_size")
+        if self.first_match is not None and self.last_match is not None:
+            first = self.first_match
+            last = self.last_match
+            if not lower <= first <= last <= upper:
+                raise _validation_error("match endpoints must lie in interval order")
+        return self
+
+    @classmethod
+    def _from_kernel(
+        cls,
+        *,
+        source: PrimeAffineTuple,
+        lower: int,
+        upper: int,
+        count: int,
+        first: int | None,
+        last: int | None,
+    ) -> Self:
+        lower_value = lower
+        upper_value = upper
+        interval_size = upper_value - lower_value + 1
+        return cls.model_construct(
+            source=source,
+            lower=lower,
+            upper=upper,
+            interval_size=interval_size,
+            affine_values_examined=interval_size * source.form_count,
+            match_count=count,
+            first_match=first,
+            last_match=last,
+        )
+
+
+class PrimePatternIntervalEnumerateResult(StrictModel):
+    source: PrimeAffineTuple
+    lower: IntervalEndpointInteger
+    upper: IntervalEndpointInteger
+    interval_size: StrictInt = Field(ge=1)
+    affine_values_examined: StrictInt = Field(ge=1)
+    matches: tuple[PrimePatternMatch, ...] = Field(
+        max_length=MAX_INTERVAL_ENUMERATION_CELLS
+    )
+
+    @model_validator(mode="after")
+    def require_enumeration_shape(self) -> Self:
+        result_cells = len(self.matches) + sum(
+            len(match.prime_values) for match in self.matches
+        )
+        if result_cells > MAX_INTERVAL_ENUMERATION_CELLS:
+            raise _validation_error("matches exceed the interval result-cell bound")
+        lower, upper, interval_size = _parse_interval(self.lower, self.upper)
+        actual = tuple(
+            (
+                match.parameter,
+                tuple(match.prime_values),
+            )
+            for match in self.matches
+        )
+        if actual != tuple(sorted(actual)) or len(
+            {parameter for parameter, _ in actual}
+        ) != len(actual):
+            raise _validation_error(
+                "matches must be in strictly increasing parameter order"
+            )
+        if any(
+            not lower <= parameter <= upper
+            or len(prime_values) != self.source.form_count
+            for parameter, prime_values in actual
+        ):
+            raise _validation_error(
+                "matches must lie in the interval with one value per affine form"
+            )
+        if self.interval_size != interval_size:
+            raise _validation_error("interval_size must equal upper-lower+1")
+        if self.affine_values_examined != interval_size * self.source.form_count:
+            raise _validation_error(
+                "affine_values_examined does not match the complete interval"
+            )
+        return self
+
+    @classmethod
+    def _from_kernel(
+        cls,
+        *,
+        source: PrimeAffineTuple,
+        lower: int,
+        upper: int,
+        matches: tuple[tuple[int, tuple[int, ...]], ...],
+    ) -> Self:
+        lower_value = lower
+        upper_value = upper
+        interval_size = upper_value - lower_value + 1
+        return cls.model_construct(
+            source=source,
+            lower=lower,
+            upper=upper,
+            interval_size=interval_size,
+            affine_values_examined=interval_size * source.form_count,
+            matches=tuple(
+                PrimePatternMatch(
+                    parameter=parameter,
+                    prime_values=tuple(values),
+                )
+                for parameter, values in matches
+            ),
+        )
+
+
+__all__ = [
+    "MAX_INTERVAL_ENUMERATION_CELLS",
+    "MAX_INTERVAL_EVALUATIONS",
+    "IntervalEndpointInteger",
+    "PrimeAffineIntervalCountRequest",
+    "PrimeAffineIntervalEnumerateRequest",
+    "PrimePatternIntervalCountResult",
+    "PrimePatternIntervalEnumerateResult",
+    "PrimePatternMatch",
+    "require_bounded_affine_endpoints",
+]

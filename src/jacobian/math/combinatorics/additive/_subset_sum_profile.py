@@ -1,0 +1,86 @@
+"""Bounded kernels shared by the indexed subset-sum profile boundary."""
+
+from __future__ import annotations
+
+import math
+from collections import Counter
+from dataclasses import dataclass
+
+from jacobian.math.combinatorics.additive.values import (
+    MAX_SUBSET_SUM_ITEMS,
+    MAX_SUBSET_SUM_PROFILE_ENTRIES,
+    IndexedIntegerSequence,
+)
+
+MAX_SUBSET_SUM_DP_TRANSITIONS = 4_000_000
+
+
+@dataclass(frozen=True)
+class SubsetSumProfileEnvelope:
+    """Conservative pre-execution bounds for one complete profile."""
+
+    support_bound: int
+    transition_bound: int
+    maximum_sum_characters: int
+    maximum_multiplicity_digits: int
+
+
+def subset_sum_profile_envelope(
+    source: IndexedIntegerSequence,
+) -> SubsetSumProfileEnvelope:
+    """Derive the bounded work, intermediate, and output envelope."""
+
+    item_count = len(source.items)
+    if item_count > MAX_SUBSET_SUM_ITEMS:
+        raise ValueError(
+            "subset-sum profile source exceeds the "
+            f"{MAX_SUBSET_SUM_ITEMS:,}-item profile bound"
+        )
+    values = source.as_int_tuple()
+    total_subsets = 1 << item_count
+    negative_sum = sum(value for value in values if value < 0)
+    positive_sum = sum(value for value in values if value > 0)
+    span_bound = positive_sum - negative_sum + 1
+    grouped = Counter(value for value in values if value != 0)
+    selection_vector_bound = math.prod(
+        multiplicity + 1 for multiplicity in grouped.values()
+    )
+    support_bound = min(total_subsets, span_bound, selection_vector_bound)
+    # Construction makes one dictionary pass with two updates per retained
+    # state. Result deserialization does not repeat the dynamic program.
+    transition_bound = 2 * item_count * support_bound
+    maximum_sum_characters = max(
+        len(str(abs(negative_sum))),
+        len(str(abs(positive_sum))),
+    )
+    maximum_multiplicity_digits = len(str(total_subsets))
+    if support_bound > MAX_SUBSET_SUM_PROFILE_ENTRIES:
+        raise ValueError(
+            "predicted subset-sum support exceeds the "
+            f"{MAX_SUBSET_SUM_PROFILE_ENTRIES}-entry profile bound"
+        )
+    if transition_bound > MAX_SUBSET_SUM_DP_TRANSITIONS:
+        raise ValueError(
+            "predicted subset-sum DP transitions exceed the "
+            f"{MAX_SUBSET_SUM_DP_TRANSITIONS}-transition work bound"
+        )
+    return SubsetSumProfileEnvelope(
+        support_bound=support_bound,
+        transition_bound=transition_bound,
+        maximum_sum_characters=maximum_sum_characters,
+        maximum_multiplicity_digits=maximum_multiplicity_digits,
+    )
+
+
+def subset_sum_profile_counts(source: IndexedIntegerSequence) -> dict[int, int]:
+    """Return exact counts for every indexed subset sum, including empty."""
+
+    counts: dict[int, int] = {0: 1}
+    for value in source.as_int_tuple():
+        next_counts: dict[int, int] = {}
+        for subtotal, multiplicity in counts.items():
+            next_counts[subtotal] = next_counts.get(subtotal, 0) + multiplicity
+            included = subtotal + value
+            next_counts[included] = next_counts.get(included, 0) + multiplicity
+        counts = next_counts
+    return counts

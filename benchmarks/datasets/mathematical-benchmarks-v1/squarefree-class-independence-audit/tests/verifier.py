@@ -1,0 +1,103 @@
+import json
+from itertools import product
+from pathlib import Path
+
+from verifier_support import (
+    load_submission,
+    normalize_reward_file,
+)
+
+WORKSPACE = Path("/app")
+TESTS = Path("/tests")
+CLASSIFICATION = {
+    "class_key": "SQUAREFREE_KERNEL",
+    "product_square_iff": "KERNELS_EQUAL",
+    "pair_count_formula": "SUM_OF_SQUARED_CLASS_SIZES",
+    "independent_selection": "ONE_ELEMENT_PER_DISTINCT_CLASS",
+}
+
+
+def load_frozen() -> dict:
+    try:
+        app_input = WORKSPACE / "input.json"
+        test_input = TESTS / "input.json"
+        if (
+            any(
+                path.is_symlink()
+                or not path.is_file()
+                or path.stat().st_size > 1_048_576
+                for path in (app_input, test_input)
+            )
+            or app_input.read_bytes() != test_input.read_bytes()
+        ):
+            return {}
+        value = json.loads(test_input.read_text())
+    except (OSError, ValueError):
+        return {}
+    return value if isinstance(value, dict) else {}
+
+
+def certificate_valid(result: object, frozen: dict) -> bool:
+    if not isinstance(result, dict) or set(result) != {
+        "classification",
+        "modular_obstruction",
+    }:
+        return False
+    obstruction = result.get("modular_obstruction")
+    if not isinstance(obstruction, dict) or set(obstruction) != {
+        "modulus",
+        "target_residue",
+        "quadratic_residues",
+    }:
+        return False
+    bounds = frozen.get("certificate_bounds", {})
+    modulus = obstruction.get("modulus")
+    residues = obstruction.get("quadratic_residues")
+    if (
+        type(modulus) is not int
+        or not bounds.get("minimum_modulus", 2)
+        <= modulus
+        <= bounds.get("maximum_modulus", 0)
+        or not isinstance(residues, list)
+        or any(type(value) is not int for value in residues)
+        or len(residues) != len(set(residues))
+    ):
+        return False
+    expected_residues = {pow(value, 2, modulus) for value in range(modulus)}
+    target = 2023 % modulus
+    if (
+        set(residues) != expected_residues
+        or obstruction.get("target_residue") != target
+    ):
+        return False
+
+    # Zero padding makes this one exhaustive check for representations by
+    # zero, one, two, or three integer squares.
+    if any(sum(values) % modulus == target for values in product(residues, repeat=3)):
+        return False
+    return result.get("classification") == CLASSIFICATION
+
+
+def main() -> None:
+    submission = load_submission()
+    data = submission if isinstance(submission, dict) else {}
+    math_correct = bool(
+        isinstance(submission, dict)
+        and certificate_valid(data.get("result"), load_frozen())
+    )
+    correct = math_correct
+    output = Path("/logs/verifier")
+    output.mkdir(parents=True, exist_ok=True)
+    (output / "reward.json").write_text(
+        json.dumps(
+            {
+                "correctness": float(math_correct),
+                "reward": float(correct),
+            }
+        )
+    )
+    normalize_reward_file(output / "reward.json")
+
+
+if __name__ == "__main__":
+    main()

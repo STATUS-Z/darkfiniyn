@@ -1,0 +1,327 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "jacobian"
+version = "0.23.0"
+description = "Atomic mathematical tools for agents over MCP and Python"
+readme = "README.md"
+requires-python = ">=3.12,<3.14"
+license = { text = "MIT" }
+authors = [{ name = "Jacobian contributors" }]
+classifiers = [
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: Implementation :: CPython",
+]
+dependencies = [
+    "anyio>=4.5,<5",
+    "CyPari>=2.5,<3",
+    "mcp==2.2.0",
+    "mcp-types==2.2.0",
+    "networkx==3.6.1",
+    "pplpy==0.9.0",
+    "pydantic>=2.12,<3",
+    "pydantic-core>=2.0,<3",
+    "python-flint==0.9.0",
+    "rfc8785==0.1.4",
+    "scipy==1.18.1",
+    "sympy==1.14.0",
+    "typer>=0.20,<1",
+    "typing-extensions>=4.14.1",
+    "z3-solver==5.1.0.0",
+]
+
+[project.scripts]
+jacobian = "jacobian.cli:app"
+jacobian-mcp = "jacobian.mcp.stdio_cli:main"
+jacobian-remote-mcp = "jacobian.mcp.remote_cli:main"
+
+[dependency-groups]
+dev-core = [
+    "deptry>=0.21,<1",
+    "hypothesis>=6.130,<7",
+    "import-linter>=2,<3",
+    "jsonschema>=4.23,<5",
+    "mypy>=1.15,<3",
+    "pip-audit>=2.9,<3",
+    "pre-commit>=4.4,<5",
+    "pyperf>=2.9,<3",
+    "pytest>=8.3,<10",
+    "pytest-cov>=6,<8",
+    "pytest-randomly==5.0.0",
+    "pytest-repeat==0.9.4",
+    "pytest-split==0.11.0",
+    "pytest-timeout>=2.4,<3",
+    "pytest-xdist>=3.6,<4",
+    "referencing>=0.37,<1",
+    "ruff==0.16.8",  # pinned to match .pre-commit-config.yaml rev
+    "tomli-w==1.2.0",
+    "types-jsonschema>=4.23,<5",
+    "types-networkx>=3.4,<4",
+    "vulture>=2.14,<3",
+]
+dev = [
+    { include-group = "dev-core" },
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/jacobian"]
+
+[tool.hatch.build.targets.sdist]
+exclude = [
+    "/.diagnostics",
+    "/.diagnostics/**",
+]
+
+[tool.pytest.ini_options]
+addopts = "-ra --strict-config --strict-markers --import-mode=importlib"
+pythonpath = ["."]
+# Default collection is xdist-safe. Process and MCP checks stay on explicit
+# paths / Make targets.
+testpaths = [
+    "tests/math",
+    "tests/catalog",
+    "tests/dispatch",
+    "tests/cli",
+    "tests/tooling",
+    "tests/integration",
+]
+# Per-invocation --timeout lives on Make/CI commands, not here: a global
+# deadline would interrupt native solvers that process lanes isolate instead.
+timeout_method = "thread"
+markers = [
+    "requires_backend(name): test requires a maintained mathematical backend",
+    "property: property-based invariant tests",
+    "exhaustive: broad finite reference sweeps run by scheduled validation",
+    "scale: optional near-envelope execution evidence",
+    "singular_catalog_example: advertised example routed to the Singular runtime lane",
+]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 88
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = [
+    "A",
+    "B",
+    "C4",
+    "C90",
+    "E",
+    "F",
+    "I",
+    "N",
+    "PIE",
+    "PTH",
+    "RUF",
+    "SIM",
+    "TD",
+    "UP",
+]
+ignore = ["E501"]
+
+[tool.ruff.lint.per-file-ignores]
+"typings/**/*.pyi" = ["N802", "N803", "N818"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 15
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+packages = ["jacobian"]
+mypy_path = "typings"
+
+[[tool.mypy.overrides]]
+module = ["sympy", "sympy.*"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = ["cypari", "cypari.*"]
+ignore_missing_imports = true
+
+# Benchmark tooling: structural mypy boundary (see tools/check_benchmark_static.py).
+# The following overrides address known third-party stub gaps and platform-
+# specific attributes that surface when checking the complete benchmarks.tooling
+# package without --follow-imports=skip.  Each is narrow and should be removed
+# when the underlying issue is resolved.
+[[tool.mypy.overrides]]
+module = ["yaml", "yaml.*"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = ["harbor.models.task.task", "harbor.publisher.packager"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = ["benchmarks.tooling.command_runner"]
+# Windows-only attribute not in subprocess type stubs.
+disable_error_code = ["attr-defined"]
+
+[[tool.mypy.overrides]]
+module = ["benchmarks.tooling.harbor_digest"]
+disable_error_code = ["assignment", "no-any-return"]
+
+[[tool.mypy.overrides]]
+module = ["benchmarks.tooling.host_validation"]
+disable_error_code = ["redundant-cast"]
+
+[[tool.mypy.overrides]]
+module = ["benchmarks.tooling.verifier_audits"]
+disable_error_code = ["attr-defined"]
+
+[[tool.mypy.overrides]]
+module = ["benchmarks.tooling.benchmark_snapshots"]
+disable_error_code = ["no-any-return"]
+
+[[tool.mypy.overrides]]
+module = ["benchmarks.tooling.heldout_routing"]
+disable_error_code = ["var-annotated"]
+
+[[tool.mypy.overrides]]
+module = ["benchmarks.tooling.benchmark_contracts"]
+disable_error_code = ["attr-defined"]
+
+[[tool.mypy.overrides]]
+module = ["benchmarks.tooling.heldout_smoke"]
+disable_error_code = ["str-bytes-safe"]
+
+[[tool.mypy.overrides]]
+module = ["tools.match_recorder", "tools.rewrite_match_pins"]
+# The recorder replaces pytest.raises with a capturing wrapper so one test run
+# can record the owner error code behind every message-pinned site. That
+# rebinding cannot be expressed to mypy.
+disable_error_code = ["no-untyped-def", "assignment", "arg-type", "misc", "union-attr", "operator", "unused-ignore"]
+
+
+[[tool.mypy.overrides]]
+module = ["tools.benchmark_plan.compiler"]
+disable_error_code = ["arg-type"]
+
+
+[tool.deptry]
+extend_exclude = ["benchmarks"]
+known_first_party = ["jacobian"]
+# Harbor is intentionally executed as a pinned external CLI through uvx; it is
+# not part of Jacobian's runtime or locked application dependencies.
+# The maintained deployment smoke configures the HTTP client bundled by the
+# exactly pinned MCP transport; deploy/ is not part of the Python wheel.
+# The Harbor manifest writer is repository tooling and uses the direct dev-only
+# tomli-w dependency; it is intentionally absent from the runtime wheel.
+# numpy arrives transitively with the exactly pinned scipy (HiGHS) wheel;
+# kernels import it directly for MILP matrix construction.
+per_rule_ignores = { "DEP001" = ["harbor"], "DEP002" = ["python-flint"], "DEP003" = ["httpx2", "numpy"], "DEP004" = ["jsonschema", "pytest", "tomli_w"] }
+
+[tool.importlinter]
+root_package = "jacobian"
+
+[[tool.importlinter.contracts]]
+name = "The public math library does not depend on product layers"
+type = "forbidden"
+source_modules = ["jacobian.math.**"]
+forbidden_modules = [
+    "jacobian.catalog",
+    "jacobian.cli",
+    "jacobian.dispatch",
+    "jacobian.mcp",
+    "jacobian.process",
+]
+ignore_imports = [
+    # Private publication/admission modules and internal tool-declaration
+    # helpers may import catalog declaration types to publish built-ins.
+    "jacobian.math.** -> jacobian.catalog.models",
+    # The logic domain launches bounded external solvers via jacobian.process.
+    "jacobian.math.logic._sat -> jacobian.process",
+    "jacobian.math.logic._smt -> jacobian.process",
+    "jacobian.math.logic._unsat_core -> jacobian.process",
+    # These owners each isolate a bounded, maintained external backend.
+    "jacobian.math.graphs.isomorphism._vf2_process -> jacobian.process",
+    "jacobian.math.graphs._independence_z3 -> jacobian.process",
+    "jacobian.math.graphs.coloring._coloring_process -> jacobian.process",
+    "jacobian.math.graphs.optimization._chromatic_number -> jacobian.process",
+    "jacobian.math.graphs.optimization._chromatic_bipartition_process -> jacobian.process",
+    "jacobian.math.graphs.optimization._finite_optimization -> jacobian.process",
+    "jacobian.math.graphs.optimization._invariants -> jacobian.process",
+    "jacobian.math.graphs.optimization._maximum_cut_process -> jacobian.process",
+    "jacobian.math.graphs.chip_firing._snf_process -> jacobian.process",
+    "jacobian.math.geometry.affine_tori._flint_process -> jacobian.process",
+    "jacobian.math.optimization._ppl_process -> jacobian.process",
+    "jacobian.math.topology.chain_complexes._smith_process -> jacobian.process",
+    "jacobian.math.ore_algebras.proper_hypergeometric_actions._action_process -> jacobian.process",
+    "jacobian.math.combinatorics.finite_structures.hypergraphs._independence_z3 -> jacobian.process",
+    "jacobian.math.combinatorics.discrepancy._optimum_process -> jacobian.process",
+    "jacobian.math.combinatorics.discrepancy.bounded_coloring._process -> jacobian.process",
+    "jacobian.math.combinatorics._counting_process -> jacobian.process",
+    "jacobian.math.number_theory.galois._factor_process -> jacobian.process",
+    "jacobian.math.number_theory.number_fields._integral_basis_process -> jacobian.process",
+    "jacobian.math.number_theory.number_fields._bnf_process -> jacobian.process",
+    "jacobian.math.number_theory.number_fields._embeddings_process -> jacobian.process",
+    "jacobian.math.number_theory.number_fields._real_embedding_order_process -> jacobian.process",
+    "jacobian.math.number_theory.algebraic_numbers._radix_prefix_process -> jacobian.process",
+    "jacobian.math.geometry.algebraic_curves._singularity_point_process -> jacobian.process",
+    "jacobian.math.geometry.complex_tori._smith_process -> jacobian.process",
+    "jacobian.math.finite_fields._fixed_subspace_process -> jacobian.process",
+    "jacobian.math.lattices.invariant_forms._hnf_process -> jacobian.process",
+    "jacobian.math.matrices.analysis._inertia_process -> jacobian.process",
+    "jacobian.math.polynomials.real_algebra._qepcad_plane_process -> jacobian.process",
+    "jacobian.math.polynomials.real_algebra._qepcad_plane_worker -> jacobian.process",
+    "jacobian.math.matrices.cyclic_linear._kernel_process -> jacobian.process",
+    "jacobian.math.number_theory._factorization_kernels -> jacobian.process",
+    # Private exact-algebra adapters share one bounded Singular process owner.
+    "jacobian.math._singular -> jacobian.process",
+    # Explicit optional-runtime diagnostics use the bounded process runner.
+    "jacobian.backends -> jacobian.process",
+    # Ideal operations use owner-local bounded Singular and SymPy adapters.
+    "jacobian.math.polynomials.ideals._sympy_process -> jacobian.process",
+    # Exact multivariate factorization runs in a bounded killable worker.
+    "jacobian.math.polynomials.multivariate._factor_backend -> jacobian.process",
+    # Rational-function coprimality runs in one deadline-bound SymPy worker.
+    "jacobian.math.polynomials.rational_functions._recognition_process -> jacobian.process",
+    # Metric contractions normalize exact fractions in one deadline-bound worker.
+    "jacobian.math.geometry.differential.metrics._normalize_process -> jacobian.process",
+    # Metric and covariant DAGs expand in one deadline-bound worker.
+    "jacobian.math.geometry.differential.metrics._dag_process -> jacobian.process",
+    "jacobian.math.polynomials.rational_functions.gradient._normalize_process -> jacobian.process",
+    "jacobian.math.polynomials.rational_functions.gradient._gcd_process -> jacobian.process",
+    # Exact trigonometric Laurent GCD cancellation runs in one bounded SymPy worker.
+    "jacobian.math.algebra.trigonometric_rational._laurent_gcd_process -> jacobian.process",
+    # Exact common-interlacing factorization and isolation run in one bounded worker.
+    "jacobian.math.graphs.triangle_free_diameter_augmentation._augmentation_z3 -> jacobian.process",
+    "jacobian.math.polynomials.real_algebra._common_interlacing_process -> jacobian.process",
+    # Root-critical profile factorization and isolation run in one bounded worker.
+    "jacobian.math.polynomials.root_critical._profile_process -> jacobian.process",
+    "jacobian.math.polynomials.root_critical._splitting_process -> jacobian.process",
+    "jacobian.math.polynomials.unit_circle._root_profile_process -> jacobian.process",
+    # Gamma0 bases and Atkin-Lehner matrices run in bounded killable PARI workers.
+    "jacobian.math.number_theory.modular_forms.pari_backend -> jacobian.process",
+]
+
+[[tool.importlinter.contracts]]
+name = "Catalog does not depend on dispatch or delivery boundaries"
+type = "forbidden"
+source_modules = ["jacobian.catalog"]
+forbidden_modules = ["jacobian.cli", "jacobian.dispatch", "jacobian.mcp"]
+
+[[tool.importlinter.contracts]]
+name = "Dispatch does not depend on delivery boundaries"
+type = "forbidden"
+source_modules = ["jacobian.dispatch"]
+forbidden_modules = ["jacobian.cli", "jacobian.mcp"]
+
+[[tool.importlinter.contracts]]
+name = "Finite-field values do not import the optional FLINT backend"
+type = "forbidden"
+source_modules = ["jacobian.math.finite_fields.values"]
+forbidden_modules = ["jacobian.math.finite_fields._flint"]
+
+[tool.coverage.run]
+branch = true
+source = ["jacobian"]
+
+[tool.coverage.report]
+fail_under = 50
+show_missing = true
+skip_covered = true

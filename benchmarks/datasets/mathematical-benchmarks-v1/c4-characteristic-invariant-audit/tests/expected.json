@@ -1,0 +1,4 @@
+{
+  "task_id": "jacobian/c4-characteristic-invariant-audit",
+  "conclusion": "INVARIANTS_NOT_EQUIVALENT"
+}

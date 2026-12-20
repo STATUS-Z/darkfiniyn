@@ -1,0 +1,43 @@
+{
+  "result": {
+    "collision": {
+      "alpha_first": 1,
+      "alpha_second": 0,
+      "first_index": 0,
+      "second_index": 1
+    },
+    "fourier_block": {
+      "operator_norm_squared": {
+        "denominator": 4,
+        "numerator": 5
+      },
+      "size": 5
+    },
+    "norm_direction": {
+      "diagonal_entries": [
+        {
+          "denominator": 1,
+          "numerator": 3
+        },
+        {
+          "denominator": 1,
+          "numerator": 4
+        }
+      ],
+      "hilbert_schmidt_norm_squared": {
+        "denominator": 1,
+        "numerator": 25
+      },
+      "operator_norm_squared": {
+        "denominator": 1,
+        "numerator": 16
+      },
+      "valid_relation": "OPERATOR_NORM_LE_HILBERT_SCHMIDT_NORM"
+    },
+    "radical_domain": {
+      "m": 3,
+      "radicand": -2,
+      "real_status": "NOT_REAL"
+    }
+  }
+}

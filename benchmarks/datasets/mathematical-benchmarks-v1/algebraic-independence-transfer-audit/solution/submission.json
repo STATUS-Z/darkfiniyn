@@ -1,0 +1,266 @@
+{
+  "result": {
+    "d2_delta_denominator": [
+      {
+        "coefficient": {
+          "numerator": 12,
+          "denominator": 1
+        },
+        "exponents": [
+          0,
+          0,
+          0
+        ]
+      }
+    ],
+    "d2_delta_numerator": [
+      {
+        "coefficient": {
+          "numerator": 13,
+          "denominator": 1
+        },
+        "exponents": [
+          1,
+          2,
+          0
+        ]
+      },
+      {
+        "coefficient": {
+          "numerator": -1,
+          "denominator": 1
+        },
+        "exponents": [
+          1,
+          0,
+          1
+        ]
+      }
+    ],
+    "d_delta_inverse": [
+      {
+        "coefficient": {
+          "numerator": 1,
+          "denominator": 1
+        },
+        "exponents": [
+          1,
+          1,
+          0
+        ]
+      }
+    ],
+    "delta_inverse": [
+      {
+        "coefficient": {
+          "numerator": 1,
+          "denominator": 1
+        },
+        "exponents": [
+          0,
+          3,
+          0
+        ]
+      },
+      {
+        "coefficient": {
+          "numerator": -1,
+          "denominator": 1
+        },
+        "exponents": [
+          0,
+          0,
+          1
+        ]
+      }
+    ],
+    "norm_polynomial": [
+      {
+        "coefficient": {
+          "numerator": 1,
+          "denominator": 1
+        },
+        "exponents": [
+          4,
+          0,
+          0
+        ]
+      },
+      {
+        "coefficient": {
+          "numerator": -2,
+          "denominator": 1
+        },
+        "exponents": [
+          2,
+          1,
+          0
+        ]
+      },
+      {
+        "coefficient": {
+          "numerator": 1,
+          "denominator": 1
+        },
+        "exponents": [
+          0,
+          2,
+          0
+        ]
+      },
+      {
+        "coefficient": {
+          "numerator": -1,
+          "denominator": 1
+        },
+        "exponents": [
+          2,
+          0,
+          1
+        ]
+      },
+      {
+        "coefficient": {
+          "numerator": -2,
+          "denominator": 1
+        },
+        "exponents": [
+          1,
+          1,
+          1
+        ]
+      },
+      {
+        "coefficient": {
+          "numerator": -1,
+          "denominator": 1
+        },
+        "exponents": [
+          0,
+          2,
+          1
+        ]
+      },
+      {
+        "coefficient": {
+          "numerator": -2,
+          "denominator": 1
+        },
+        "exponents": [
+          1,
+          0,
+          2
+        ]
+      },
+      {
+        "coefficient": {
+          "numerator": -2,
+          "denominator": 1
+        },
+        "exponents": [
+          0,
+          1,
+          2
+        ]
+      },
+      {
+        "coefficient": {
+          "numerator": -1,
+          "denominator": 1
+        },
+        "exponents": [
+          0,
+          0,
+          3
+        ]
+      }
+    ],
+    "p_denominator": [
+      {
+        "coefficient": {
+          "numerator": 1,
+          "denominator": 1
+        },
+        "exponents": [
+          1,
+          0,
+          0
+        ]
+      }
+    ],
+    "p_numerator": [
+      {
+        "coefficient": {
+          "numerator": 1,
+          "denominator": 1
+        },
+        "exponents": [
+          0,
+          1,
+          0
+        ]
+      }
+    ],
+    "q_denominator": [
+      {
+        "coefficient": {
+          "numerator": 1,
+          "denominator": 1
+        },
+        "exponents": [
+          2,
+          0,
+          0
+        ]
+      }
+    ],
+    "q_numerator": [
+      {
+        "coefficient": {
+          "numerator": 13,
+          "denominator": 1
+        },
+        "exponents": [
+          0,
+          2,
+          0
+        ]
+      },
+      {
+        "coefficient": {
+          "numerator": -12,
+          "denominator": 1
+        },
+        "exponents": [
+          1,
+          0,
+          1
+        ]
+      }
+    ],
+    "s_forward": [
+      {
+        "coefficient": {
+          "numerator": 1,
+          "denominator": 1
+        },
+        "exponents": [
+          0,
+          0,
+          3
+        ]
+      },
+      {
+        "coefficient": {
+          "numerator": -1,
+          "denominator": 1
+        },
+        "exponents": [
+          1,
+          0,
+          0
+        ]
+      }
+    ]
+  }
+}

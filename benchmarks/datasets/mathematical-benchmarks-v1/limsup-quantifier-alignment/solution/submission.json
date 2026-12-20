@@ -1,0 +1,35 @@
+{
+  "result": {
+    "intended_only_model": {
+      "distinguishing_index": 0,
+      "intended_truth": true,
+      "limsup_values": [
+        {
+          "numerator": 1,
+          "denominator": 2
+        },
+        {
+          "numerator": 2,
+          "denominator": 1
+        }
+      ],
+      "proposed_truth": false
+    },
+    "proposed_only_model": {
+      "distinguishing_index": 0,
+      "intended_truth": false,
+      "limsup_values": [
+        {
+          "numerator": 3,
+          "denominator": 2
+        },
+        {
+          "numerator": 2,
+          "denominator": 1
+        }
+      ],
+      "proposed_truth": true
+    },
+    "relationship": "INCOMPARABLE"
+  }
+}

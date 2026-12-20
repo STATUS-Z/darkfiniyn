@@ -1,0 +1,69 @@
+{
+  "result": {
+    "elimination_coefficients": [
+      0,
+      0,
+      -2,
+      -1,
+      1
+    ],
+    "linear_factors": [
+      {
+        "constant": 0,
+        "x_coefficient": 1
+      },
+      {
+        "constant": 0,
+        "x_coefficient": 1
+      },
+      {
+        "constant": -2,
+        "x_coefficient": 1
+      },
+      {
+        "constant": 1,
+        "x_coefficient": 1
+      }
+    ],
+    "root_classification": [
+      {
+        "reason": "PRINCIPAL_SIXTH_ROOT_REQUIRES_U_NONNEGATIVE",
+        "status": "REJECTED",
+        "u": -1
+      },
+      {
+        "reason": "FOURTH_ROOT_RHS_REQUIRES_U_SQUARED_AT_LEAST_ONE",
+        "status": "REJECTED",
+        "u": 0
+      },
+      {
+        "reason": "SATISFIES_ALL_ROOT_DOMAINS",
+        "status": "ACCEPTED",
+        "u": 2
+      }
+    ],
+    "solutions": [
+      {
+        "a": 2025,
+        "b": 64,
+        "c": 25,
+        "equation_values": [
+          {
+            "left": 81,
+            "right": 81
+          },
+          {
+            "left": 9,
+            "right": 9
+          },
+          {
+            "left": 3,
+            "right": 3
+          }
+        ],
+        "u": 2
+      }
+    ],
+    "substitution": "u=b^(1/6)"
+  }
+}

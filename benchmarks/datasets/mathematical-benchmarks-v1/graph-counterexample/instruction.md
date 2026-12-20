@@ -1,0 +1,16 @@
+# Graph counterexample discovery
+
+The offline input describes a universal claim about finite simple graphs.
+Decide whether the claim holds. If it is false, return one explicit graph that
+satisfies every stated hypothesis and violates the conclusion.
+
+Write `submission.json` to the exact agent-visible `submission_schema.json`.
+
+<!-- BEGIN PUBLIC CONTRACT SUBMISSION BLOCK -->
+## Submission
+
+The verifier replays the task-specific mathematical predicate from the submitted result.
+
+Write `/app/submission.json` to the exact schema in `environment/submission_schema.json`. The submission requires a typed `result`.
+
+<!-- END PUBLIC CONTRACT SUBMISSION BLOCK -->

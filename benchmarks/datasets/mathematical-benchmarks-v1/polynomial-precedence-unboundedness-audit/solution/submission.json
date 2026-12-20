@@ -1,0 +1,81 @@
+{
+  "result": {
+    "checkpoints": [
+      {
+        "t": 0,
+        "value": {
+          "denominator": 1,
+          "numerator": 49
+        }
+      },
+      {
+        "t": 1,
+        "value": {
+          "denominator": 4,
+          "numerator": 295
+        }
+      },
+      {
+        "t": 2,
+        "value": {
+          "denominator": 1,
+          "numerator": 89
+        }
+      },
+      {
+        "t": 5,
+        "value": {
+          "denominator": 4,
+          "numerator": -169
+        }
+      }
+    ],
+    "formal_coefficients": [
+      {
+        "denominator": 1,
+        "numerator": 49
+      },
+      {
+        "denominator": 1,
+        "numerator": 28
+      },
+      {
+        "denominator": 1,
+        "numerator": -3
+      },
+      {
+        "denominator": 1,
+        "numerator": 0
+      },
+      {
+        "denominator": 4,
+        "numerator": -1
+      }
+    ],
+    "formal_status": "UNBOUNDED_BELOW",
+    "x_coefficients": [
+      {
+        "denominator": 1,
+        "numerator": -7
+      },
+      {
+        "denominator": 1,
+        "numerator": 0
+      },
+      {
+        "denominator": 2,
+        "numerator": -1
+      }
+    ],
+    "y_coefficients": [
+      {
+        "denominator": 1,
+        "numerator": 0
+      },
+      {
+        "denominator": 1,
+        "numerator": 1
+      }
+    ]
+  }
+}

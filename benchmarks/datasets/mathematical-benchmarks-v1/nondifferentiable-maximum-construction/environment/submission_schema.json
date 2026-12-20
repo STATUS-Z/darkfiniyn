@@ -1,0 +1,65 @@
+{
+  "$defs": {
+    "rational": {
+      "additionalProperties": false,
+      "properties": {
+        "denominator": {
+          "minimum": 1,
+          "type": "integer"
+        },
+        "numerator": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "numerator",
+        "denominator"
+      ],
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "result": {
+      "additionalProperties": false,
+      "properties": {
+        "left_derivative": {
+          "$ref": "#/$defs/rational"
+        },
+        "left_slope": {
+          "$ref": "#/$defs/rational"
+        },
+        "left_value_at_join": {
+          "$ref": "#/$defs/rational"
+        },
+        "peak": {
+          "$ref": "#/$defs/rational"
+        },
+        "right_derivative": {
+          "$ref": "#/$defs/rational"
+        },
+        "right_slope": {
+          "$ref": "#/$defs/rational"
+        },
+        "right_value_at_join": {
+          "$ref": "#/$defs/rational"
+        }
+      },
+      "required": [
+        "peak",
+        "left_slope",
+        "right_slope",
+        "left_value_at_join",
+        "right_value_at_join",
+        "left_derivative",
+        "right_derivative"
+      ],
+      "type": "object"
+    }
+  },
+  "required": [
+    "result"
+  ],
+  "type": "object"
+}

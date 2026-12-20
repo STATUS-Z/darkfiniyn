@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "result": {
+      "additionalProperties": false,
+      "properties": {
+        "cases": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "members": {
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              "name": {
+                "enum": [
+                  "residue-0",
+                  "residue-1",
+                  "residue-2"
+                ]
+              }
+            },
+            "required": [
+              "name",
+              "members"
+            ],
+            "type": "object"
+          },
+          "maxItems": 3,
+          "minItems": 3,
+          "type": "array"
+        }
+      },
+      "required": [
+        "cases"
+      ],
+      "type": "object"
+    }
+  },
+  "required": [
+    "result"
+  ],
+  "type": "object"
+}

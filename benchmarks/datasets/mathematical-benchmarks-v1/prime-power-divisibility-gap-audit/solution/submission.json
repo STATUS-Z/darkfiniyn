@@ -1,0 +1,25 @@
+{
+  "result": {
+    "coprime_factor": 1,
+    "cycle_count": 4,
+    "cycle_groups": [
+      {
+        "cycle_sum": 2,
+        "multiplicity": 3
+      },
+      {
+        "cycle_sum": 4,
+        "multiplicity": 1
+      }
+    ],
+    "exponent": 3,
+    "global_statement": "TOTAL_NOT_DIVISIBLE_BY_M",
+    "local_statement": "ALL_CYCLE_SUMS_DIVISIBLE_BY_P",
+    "missing_condition": "PRIME_POWER_MULTIPLICITIES",
+    "modulus": 8,
+    "p_valuation_modulus": 3,
+    "p_valuation_total": 1,
+    "prime": 2,
+    "total_sum": 10
+  }
+}

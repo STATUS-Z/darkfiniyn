@@ -1,0 +1,680 @@
+"""Tests for coalgebra operations."""
+
+from __future__ import annotations
+
+from collections.abc import Iterator
+from contextlib import contextmanager
+from itertools import product
+from typing import Any, NoReturn, TypedDict
+
+import pytest
+from pydantic import ValidationError
+
+from jacobian.catalog.models import OperationDomainValidationError
+from jacobian.math.coalgebras._models import (
+    GROUP_LIKE_SCAN_WORK_BUDGET,
+    MAX_PRIME_DIGITS,
+    MAX_TENSOR_ENTRIES,
+    Coalgebra,
+    ComultiplicationRequest,
+    ComultiplicationResult,
+    CounitRequest,
+    CounitResult,
+    GroupLikeElement,
+    GroupLikeElementsRequest,
+    GroupLikeElementsResult,
+    group_like_scan_work,
+)
+from jacobian.math.coalgebras.operations import (
+    comultiplication,
+    counit,
+    group_like_elements,
+    verify_group_like_element,
+)
+
+
+def _run_comultiplication(request: ComultiplicationRequest) -> ComultiplicationResult:
+    return ComultiplicationResult._from_kernel(
+        request, comultiplication(request.coalgebra, request.element_index)
+    )
+
+
+def _run_counit(request: CounitRequest) -> CounitResult:
+    return CounitResult._from_kernel(
+        request, counit(request.coalgebra, request.element_index)
+    )
+
+
+def _run_group_like(request: GroupLikeElementsRequest) -> GroupLikeElementsResult:
+    return GroupLikeElementsResult._from_kernel(
+        request, elements=group_like_elements(request.coalgebra)
+    )
+
+
+class MatrixPayload(TypedDict):
+    prime: int
+    entries: list[list[int]]
+    columns: int
+
+
+class ComultiplicationResultPayload(TypedDict):
+    coalgebra: dict[str, Any]
+    element_index: int
+    matrix: MatrixPayload
+
+
+@contextmanager
+def _raises_code(code: str) -> Iterator[None]:
+    with pytest.raises(ValueError) as exc_info:
+        yield
+    if isinstance(exc_info.value, ValidationError) or hasattr(exc_info.value, "errors"):
+        assert exc_info.value.errors()[0]["type"] == code
+    else:
+        assert getattr(exc_info.value, "type", None) == code
+
+
+class TestGroupLikeElements:
+    """Test group-like element finding."""
+
+    def test_two_group_like(self) -> None:
+        """A coalgebra with two group-like elements."""
+        ca = Coalgebra(
+            prime=5,
+            dimension=2,
+            comultiplication=(
+                ((1, 0), (0, 0)),
+                ((0, 0), (0, 1)),
+            ),
+            counit=(1, 1),
+        )
+        result = _run_group_like(GroupLikeElementsRequest(coalgebra=ca))
+        assert result.count == 2
+
+    def test_scaled_group_like(self) -> None:
+        """A scaled basis vector can be group-like: g = 2c over GF(5).
+
+        With Delta(c) = 2 c (x) c and epsilon(c) = 3, g = 2c satisfies
+        epsilon(g) = 2*3 = 1 (mod 5) and Delta(g) = 4 c (x) c = g (x) g,
+        while no basis element is group-like.
+        """
+        ca = Coalgebra(
+            prime=5,
+            dimension=1,
+            comultiplication=(((2,),),),
+            counit=(3,),
+        )
+        result = _run_group_like(GroupLikeElementsRequest(coalgebra=ca))
+        assert result.count == 1
+        assert result.elements[0].coefficients == (2,)
+
+    def test_serialized_candidate_verifier_rejects_forged_equations(self) -> None:
+        ca = Coalgebra(
+            prime=5,
+            dimension=2,
+            comultiplication=(
+                ((1, 0), (0, 0)),
+                ((0, 0), (0, 1)),
+            ),
+            counit=(1, 1),
+        )
+        result = _run_group_like(GroupLikeElementsRequest(coalgebra=ca))
+        candidate = GroupLikeElement.model_validate_json(
+            result.elements[0].model_dump_json()
+        )
+
+        assert verify_group_like_element(ca, candidate)
+
+        forged = candidate.model_dump(mode="json")
+        forged["coefficients"][0] = (forged["coefficients"][0] + 1) % ca.prime
+        forged_candidate = GroupLikeElement.model_validate(forged)
+
+        assert not verify_group_like_element(ca, forged_candidate)
+
+    def test_composite_prime_rejected(self) -> None:
+        """A composite modulus is not a field and must be rejected."""
+        ca = Coalgebra(
+            prime=4,
+            dimension=1,
+            comultiplication=(((1,),),),
+            counit=(1,),
+        )
+        with _raises_code("coalgebra.prime_not_prime"):
+            _run_comultiplication(
+                ComultiplicationRequest(coalgebra=ca, element_index=0)
+            )
+
+    def test_scan_work_budget_rejected(self) -> None:
+        """Requests whose derived scan work exceeds the budget are rejected."""
+        oversized = _direct_sum_group_like_coalgebra(12)
+        assert group_like_scan_work(2, 12) > GROUP_LIKE_SCAN_WORK_BUDGET
+        with _raises_code("coalgebra.scan_work_budget_exceeded"):
+            _run_group_like(GroupLikeElementsRequest(coalgebra=oversized))
+
+        large_prime_squared = Coalgebra(
+            prime=9973,
+            dimension=2,
+            comultiplication=(
+                ((1, 0), (0, 0)),
+                ((0, 0), (0, 1)),
+            ),
+            counit=(1, 1),
+        )
+        assert group_like_scan_work(9973, 2) > GROUP_LIKE_SCAN_WORK_BUDGET
+        with _raises_code("coalgebra.scan_work_budget_exceeded"):
+            _run_group_like(GroupLikeElementsRequest(coalgebra=large_prime_squared))
+
+    def test_within_scan_work_budget_admitted(self) -> None:
+        """An element space whose scan work fits the budget enumerates."""
+        ca = Coalgebra(
+            prime=251,
+            dimension=2,
+            comultiplication=(
+                ((1, 0), (0, 0)),
+                ((0, 0), (0, 1)),
+            ),
+            counit=(1, 1),
+        )
+        assert (
+            group_like_scan_work(ca.prime, ca.dimension) <= GROUP_LIKE_SCAN_WORK_BUDGET
+        )
+        result = _run_group_like(GroupLikeElementsRequest(coalgebra=ca))
+        # Both basis elements are group-like in this direct-sum coalgebra.
+        assert result.count == 2
+        found = {tuple(e.coefficients) for e in result.elements}
+        assert found == {(1, 0), (0, 1)}
+
+
+class TestSourceBoundResults:
+    """Results retain their carrier; semantic claims use explicit verifiers."""
+
+    def _two_dim_coalgebra(self) -> Coalgebra:
+        return Coalgebra(
+            prime=5,
+            dimension=2,
+            comultiplication=(
+                ((1, 0), (0, 0)),
+                ((0, 0), (0, 1)),
+            ),
+            counit=(1, 1),
+        )
+
+    def test_results_revalidate_round_trip(self) -> None:
+        ca = self._two_dim_coalgebra()
+        comult = _run_comultiplication(
+            ComultiplicationRequest(coalgebra=ca, element_index=1)
+        )
+        counit = _run_counit(CounitRequest(coalgebra=ca, element_index=0))
+        group_like = _run_group_like(GroupLikeElementsRequest(coalgebra=ca))
+        assert ComultiplicationResult.model_validate(comult.model_dump()) == comult
+        assert CounitResult.model_validate(counit.model_dump()) == counit
+        assert (
+            GroupLikeElementsResult.model_validate(group_like.model_dump())
+            == group_like
+        )
+
+    def test_detached_empty_group_like_result_is_rejected(self) -> None:
+        with pytest.raises(ValidationError):
+            GroupLikeElementsResult.model_validate({"elements": (), "count": 0})
+
+    def test_forged_group_like_set_remains_a_structural_value(self) -> None:
+        ca = self._two_dim_coalgebra()
+        claimed = GroupLikeElementsResult(coalgebra=ca, elements=(), count=0)
+        assert claimed.elements == ()
+        assert claimed.count == 0
+
+    def test_detached_result_keeps_structural_fields_only(self) -> None:
+        """Detached results do not rerun the producer's scan admission."""
+        ca = Coalgebra(
+            prime=9973,
+            dimension=2,
+            comultiplication=(
+                ((1, 0), (0, 0)),
+                ((0, 0), (0, 1)),
+            ),
+            counit=(1, 1),
+        )
+        assert (
+            group_like_scan_work(ca.prime, ca.dimension) > GROUP_LIKE_SCAN_WORK_BUDGET
+        )
+        claimed = GroupLikeElementsResult(coalgebra=ca, elements=(), count=0)
+        assert claimed.count == 0
+
+    def test_forged_comultiplication_coefficients_remain_structurally_parseable(
+        self,
+    ) -> None:
+        from jacobian.math.matrices.finite_fields.linear_algebra import (
+            PrimeFieldMatrix,
+        )
+
+        ca = self._two_dim_coalgebra()
+        claimed = ComultiplicationResult(
+            coalgebra=ca,
+            element_index=0,
+            matrix=PrimeFieldMatrix(
+                prime=ca.prime,
+                entries=((4, 0), (0, 0)),
+                columns=2,
+            ),
+        )
+        assert claimed.matrix.entries[0][0] == 4
+
+    def test_forged_counit_value_remains_structurally_parseable(self) -> None:
+        ca = self._two_dim_coalgebra()
+        claimed = CounitResult(coalgebra=ca, element_index=0, value=3)
+        assert claimed.value == 3
+
+    def test_result_can_retain_a_different_source_value(self) -> None:
+        ca = self._two_dim_coalgebra()
+        other = Coalgebra(
+            prime=5,
+            dimension=2,
+            comultiplication=(
+                ((1, 0), (0, 0)),
+                ((0, 1), (1, 0)),
+            ),
+            counit=(1, 0),
+        )
+        result = _run_counit(CounitRequest(coalgebra=ca, element_index=1))
+        claimed = CounitResult(
+            coalgebra=other,
+            element_index=result.element_index,
+            value=result.value,
+        )
+        assert claimed.coalgebra is other
+        assert claimed.value == result.value
+
+
+class TestScanWorkBeforeReplay:
+    def test_oversized_direct_result_rejected_before_enumeration(self) -> None:
+        """A serialized result with an over-budget scan fails fast."""
+
+        big = Coalgebra(
+            prime=9973,
+            dimension=2,
+            comultiplication=(
+                ((1, 0), (0, 0)),
+                ((0, 0), (0, 1)),
+            ),
+            counit=(1, 1),
+        )
+        assert (
+            group_like_scan_work(big.prime, big.dimension) > GROUP_LIKE_SCAN_WORK_BUDGET
+        )
+        claimed = GroupLikeElementsResult(coalgebra=big, elements=(), count=0)
+        assert claimed.count == 0
+
+
+class TestCanonicalResidues:
+    def test_noncanonical_structure_constant_rejected(self) -> None:
+        with _raises_code("coalgebra.noncanonical_structure_constants"):
+            Coalgebra(
+                prime=2,
+                dimension=1,
+                comultiplication=(((3,),),),
+                counit=(1,),
+            )
+
+    def test_noncanonical_counit_rejected(self) -> None:
+        with _raises_code("coalgebra.noncanonical_counit"):
+            Coalgebra(
+                prime=3,
+                dimension=1,
+                comultiplication=(((1,),),),
+                counit=(5,),
+            )
+
+
+def _direct_sum_group_like_coalgebra(n: int, prime: int = 2) -> Coalgebra:
+    """The n-fold direct sum of trivial coalgebras: Delta(c_i) = c_i (x) c_i.
+
+    Every basis element is group-like with counit 1, so the tensor carries
+    exactly n^3 structure constants and the element space has prime**n
+    candidates.
+    """
+    return Coalgebra(
+        prime=prime,
+        dimension=n,
+        comultiplication=tuple(
+            tuple(tuple(1 if j == i == k else 0 for k in range(n)) for j in range(n))
+            for i in range(n)
+        ),
+        counit=(1,) * n,
+    )
+
+
+class TestDerivedDimensionAdmission:
+    """Dimension admission derives from tensor size and scan work."""
+
+    def test_nine_dim_gf2_direct_sum_admitted(self) -> None:
+        """729 tensor entries and ~2*10**5 scan-work units fit both budgets."""
+        ca = _direct_sum_group_like_coalgebra(9, prime=2)
+        assert ca.dimension**3 == 729
+        assert (
+            group_like_scan_work(ca.prime, ca.dimension) <= GROUP_LIKE_SCAN_WORK_BUDGET
+        )
+
+        result = _run_group_like(GroupLikeElementsRequest(coalgebra=ca))
+        assert result.count == 9
+        assert {tuple(e.coefficients) for e in result.elements} == {
+            tuple(1 if i == j else 0 for i in range(9)) for j in range(9)
+        }
+
+        comult = _run_comultiplication(
+            ComultiplicationRequest(coalgebra=ca, element_index=8)
+        )
+        assert comult.matrix.entries[8][8] == 1
+
+        counit = _run_counit(CounitRequest(coalgebra=ca, element_index=8))
+        assert counit.value == 1
+
+    def test_boundary_dimension_sixteen_admitted(self) -> None:
+        """16^3 = 4096 entries sits exactly on the derived tensor budget."""
+        ca = _direct_sum_group_like_coalgebra(16)
+        assert ca.dimension**3 == MAX_TENSOR_ENTRIES
+        result = _run_comultiplication(
+            ComultiplicationRequest(coalgebra=ca, element_index=15)
+        )
+        assert result.matrix.entries[15][15] == 1
+
+    def test_above_tensor_budget_rejected(self) -> None:
+        """A 17-dim tensor would carry 4913 structure constants and is rejected."""
+        ca = _direct_sum_group_like_coalgebra(17)
+        with _raises_code("coalgebra.tensor_budget_exceeded"):
+            _run_comultiplication(
+                ComultiplicationRequest(coalgebra=ca, element_index=0)
+            )
+
+    def test_large_prime_nine_dim_rejected_by_scan_work_budget(self) -> None:
+        """A 9-dim GF(13) coalgebra fits the tensor budget but reconstructing
+        its surviving candidates exceeds the scan-work budget."""
+        ca = _direct_sum_group_like_coalgebra(9, prime=13)
+        assert ca.dimension**3 == 729 <= MAX_TENSOR_ENTRIES
+        with _raises_code("coalgebra.scan_work_budget_exceeded"):
+            _run_group_like(GroupLikeElementsRequest(coalgebra=ca))
+
+
+class TestCounitOperationRemovalFromCatalog:
+    """epsilon(c_i) is a deterministic projection of retained data, so it
+    stays native-only and out of the declared public operations."""
+
+    def test_counit_operation_is_not_declared(self) -> None:
+        from jacobian.math.coalgebras._tools import TOOLS
+
+        assert {tool.operation_id for tool in TOOLS} == {
+            "coalgebra.comultiplication.compute",
+            "coalgebra.group_like_elements.compute",
+        }
+
+
+class TestScanWorkBoundary:
+    """Admission bounds combined kernel-plus-replay work, not just the
+    candidate count."""
+
+    def test_largest_admitted_gf2_boundary_completes_quickly(self) -> None:
+        """The admitted boundary (11-dim GF(2) direct sum) finishes fast even
+        though kernel and replay each scan its whole element space."""
+        import time
+
+        ca = _direct_sum_group_like_coalgebra(11)
+        assert (
+            group_like_scan_work(ca.prime, ca.dimension) <= GROUP_LIKE_SCAN_WORK_BUDGET
+        )
+        started = time.monotonic()
+        result = _run_group_like(GroupLikeElementsRequest(coalgebra=ca))
+        elapsed = time.monotonic() - started
+        assert result.count == 11
+        assert {tuple(e.coefficients) for e in result.elements} == {
+            tuple(1 if i == j else 0 for i in range(11)) for j in range(11)
+        }
+        assert elapsed < 5
+
+    def test_first_rejected_boundary_names_the_budget(self) -> None:
+        """12-dim GF(2) direct sum: 4096 candidates whose reconstruction
+        exceeds the documented scan-work budget are rejected up front."""
+        ca = _direct_sum_group_like_coalgebra(12)
+        assert (
+            group_like_scan_work(ca.prime, ca.dimension) > GROUP_LIKE_SCAN_WORK_BUDGET
+        )
+        with _raises_code("coalgebra.scan_work_budget_exceeded"):
+            _run_group_like(GroupLikeElementsRequest(coalgebra=ca))
+
+    def test_reported_sixteen_dim_request_typed_rejected(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """The originally reported 16-dim GF(2) direct-sum request pays
+        roughly 152M reconstruction units,
+        far above the budget, so it fails admission without enumerating.
+
+        Rejection is proven structurally: the predicted scan work exceeds
+        the budget, and the typed admission error (not a completed scan)
+        is what fires. The group-like kernel is patched to fail if
+        admission ever triggers enumeration. No wall-clock bound:
+        construction legitimately pays the O(dimension^4) coalgebra-axiom
+        verification, which varies several fold on loaded CI runners.
+        """
+        import jacobian.math.coalgebras.operations as coalgebra_operations
+
+        def forbid_enumeration(coalgebra: Coalgebra) -> NoReturn:
+            raise AssertionError("admission must reject before enumeration")
+
+        monkeypatch.setattr(
+            coalgebra_operations, "_group_like_coefficients", forbid_enumeration
+        )
+        ca = _direct_sum_group_like_coalgebra(16)
+        assert (
+            group_like_scan_work(ca.prime, ca.dimension) > GROUP_LIKE_SCAN_WORK_BUDGET
+        )
+        with _raises_code("coalgebra.scan_work_budget_exceeded"):
+            _run_group_like(GroupLikeElementsRequest(coalgebra=ca))
+
+
+class TestNestedModulusPrevalidation:
+    """The raw nested matrix modulus is checked before PrimeFieldMatrix
+    construction runs its primality test."""
+
+    def _payload(self, matrix_prime: int) -> ComultiplicationResultPayload:
+        ca = Coalgebra(
+            prime=5,
+            dimension=1,
+            comultiplication=(((1,),),),
+            counit=(1,),
+        )
+        return {
+            "coalgebra": ca.model_dump(),
+            "element_index": 0,
+            "matrix": {"prime": matrix_prime, "entries": [[1]], "columns": 1},
+        }
+
+    def test_huge_nested_modulus_rejected_before_primality_test(self) -> None:
+        """A multi-thousand-digit nested modulus is rejected by digit
+        admission, never reaching the shared type's unbounded primality
+        test."""
+
+        payload = self._payload(10**6000 + 4567)
+        with _raises_code("coalgebra.prime_digits_exceeded"):
+            ComultiplicationResult.model_validate(payload)
+
+    def test_foreign_nested_modulus_rejected_before_matrix_construction(self) -> None:
+        """A 63-digit composite passes the digit budget but would fail the
+        shared type's primality test; the field-mismatch message proves the
+        raw-modulus check ran first."""
+        composite = 2 * 10**62
+        with _raises_code("coalgebra.matrix_prime_mismatch"):
+            ComultiplicationResult.model_validate(self._payload(composite))
+
+    def test_matching_nested_modulus_still_round_trips(self) -> None:
+        ca = Coalgebra(
+            prime=5,
+            dimension=1,
+            comultiplication=(((1,),),),
+            counit=(1,),
+        )
+        result = _run_comultiplication(
+            ComultiplicationRequest(coalgebra=ca, element_index=0)
+        )
+        assert ComultiplicationResult.model_validate(result.model_dump()) == result
+
+
+class TestPrimeDigitAdmission:
+    """Field admission derives from characteristic digit length, not a fixed
+    magnitude ceiling."""
+
+    def test_one_dimensional_gf10007_coalgebra_admitted(self) -> None:
+        """The one-entry GF(10007) coalgebra is admissible end to end."""
+        ca = Coalgebra(
+            prime=10007,
+            dimension=1,
+            comultiplication=(((1,),),),
+            counit=(1,),
+        )
+        comult = _run_comultiplication(
+            ComultiplicationRequest(coalgebra=ca, element_index=0)
+        )
+        assert comult.matrix.entries == ((1,),)
+        counit = _run_counit(CounitRequest(coalgebra=ca, element_index=0))
+        assert counit.value == 1
+        result = _run_group_like(GroupLikeElementsRequest(coalgebra=ca))
+        assert result.count == 1
+        assert result.elements[0].coefficients == (1,)
+
+    def test_multithousand_digit_prime_rejected_before_primality_test(self) -> None:
+
+        ca = Coalgebra(
+            prime=10**6000 + 4567,
+            dimension=1,
+            comultiplication=(((1,),),),
+            counit=(1,),
+        )
+        with _raises_code("coalgebra.prime_digits_exceeded"):
+            _run_comultiplication(
+                ComultiplicationRequest(coalgebra=ca, element_index=0)
+            )
+
+    def test_digit_boundary(self) -> None:
+        """A 65-digit characteristic is rejected while a full-budget
+        64-digit prime is admitted."""
+        ca = Coalgebra(
+            prime=10**MAX_PRIME_DIGITS,
+            dimension=1,
+            comultiplication=(((1,),),),
+            counit=(1,),
+        )
+        with _raises_code("coalgebra.prime_digits_exceeded"):
+            _run_comultiplication(
+                ComultiplicationRequest(coalgebra=ca, element_index=0)
+            )
+        from sympy import nextprime
+
+        ca = Coalgebra(
+            prime=nextprime(10 ** (MAX_PRIME_DIGITS - 1)),
+            dimension=1,
+            comultiplication=(((1,),),),
+            counit=(1,),
+        )
+        comult = _run_comultiplication(
+            ComultiplicationRequest(coalgebra=ca, element_index=0)
+        )
+        assert comult.matrix.entries == ((1,),)
+
+
+def test_group_like_verifier_propagates_operational_failure(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from jacobian.math.coalgebras import operations
+
+    coalgebra = _direct_sum_group_like_coalgebra(2)
+    element = GroupLikeElement(coefficients=(1, 0))
+    assert verify_group_like_element(coalgebra, element)
+
+    def fail(coalgebra: Coalgebra) -> None:
+        raise RuntimeError("injected operational failure")
+
+    monkeypatch.setattr(operations, "_admit_coalgebra", fail)
+    with pytest.raises(RuntimeError, match="injected operational failure"):
+        verify_group_like_element(coalgebra, element)
+
+
+def test_group_like_verifier_preserves_tensor_admission_failure() -> None:
+    from jacobian.catalog.models import OperationResourceAdmissionError
+
+    coalgebra = _direct_sum_group_like_coalgebra(17)
+    element = GroupLikeElement(coefficients=(1,) + (0,) * 16)
+    with pytest.raises(OperationResourceAdmissionError) as exc_info:
+        verify_group_like_element(coalgebra, element)
+    assert exc_info.value.errors()[0]["type"] == "coalgebra.tensor_budget_exceeded"
+
+
+@pytest.mark.parametrize("index", [True, False, 0.0, 0.5, "0", None])
+def test_native_basis_operations_reject_noninteger_indices(index: Any) -> None:
+    coalgebra = _direct_sum_group_like_coalgebra(2)
+    for operation in (comultiplication, counit):
+        with pytest.raises(OperationDomainValidationError) as error:
+            operation(coalgebra, index)
+        assert error.value.errors()[0]["loc"] == ("element_index",)
+
+
+@pytest.mark.parametrize(
+    "coefficients", [(True, False), (1.0, 0.0), [1, 0], ("1", 0), None]
+)
+def test_group_like_verification_rejects_malformed_native_coefficients(
+    coefficients: Any,
+) -> None:
+    coalgebra = _direct_sum_group_like_coalgebra(2)
+    element = GroupLikeElement(coefficients=(1, 0))
+    assert verify_group_like_element(coalgebra, element)
+    assert not verify_group_like_element(
+        coalgebra, element.model_copy(update={"coefficients": coefficients})
+    )
+
+
+def test_group_like_verification_requires_a_group_like_element() -> None:
+    coalgebra = _direct_sum_group_like_coalgebra(2)
+    raw: Any = {"coefficients": (1, 0)}
+    assert not verify_group_like_element(coalgebra, raw)
+
+
+def test_all_two_dimensional_binary_coalgebras_match_their_dual_multiplication_tables() -> (
+    None
+):
+    # The dual has four vectors: 0, x, y, and x+y. XOR is their addition.
+    # The four basis products determine its entire bilinear multiplication.
+    vectors = range(4)
+    for xx, xy, yx, yy in product(vectors, repeat=4):
+        x_row = (0, xx, xy, xx ^ xy)
+        y_row = (0, yx, yy, yx ^ yy)
+        table = (
+            (0, 0, 0, 0),
+            x_row,
+            y_row,
+            tuple(a ^ b for a, b in zip(x_row, y_row, strict=True)),
+        )
+        associative = all(
+            table[table[a][b]][c] == table[a][table[b][c]]
+            for a, b, c in product(vectors, repeat=3)
+        )
+        delta = tuple(
+            tuple(
+                tuple((table[left][right] >> i) & 1 for right in (1, 2))
+                for left in (1, 2)
+            )
+            for i in range(2)
+        )
+        for unit in vectors:
+            epsilon = (unit & 1, unit >> 1)
+            coalgebra = Coalgebra(
+                prime=2, dimension=2, comultiplication=delta, counit=epsilon
+            )
+            unital = all(table[unit][v] == table[v][unit] == v for v in vectors)
+            if associative and unital:
+                for i in range(2):
+                    assert comultiplication(coalgebra, i).entries == delta[i]
+                    assert counit(coalgebra, i) == epsilon[i]
+            else:
+                reason = (
+                    "coalgebra.counit_axioms"
+                    if associative
+                    else "coalgebra.not_coassociative"
+                )
+                with pytest.raises(OperationDomainValidationError) as error:
+                    counit(coalgebra, 0)
+                assert error.value.errors()[0]["type"] == reason

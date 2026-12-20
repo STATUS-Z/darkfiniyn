@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://jacobian.invalid/benchmarks/schemas/suite-entry.schema.json",
+  "title": "Harbor dataset member fragment",
+  "description": "Authoritative membership and provenance record for one direct Harbor task bundle.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "task_id", "task_name", "evaluation_kind", "domain", "primary_domain", "field", "provenance_class", "provenance_ref", "required_provider", "environment_profile", "verifier_contract_version", "evaluation_owner"],
+  "properties": {
+    "schema_version": {"const": "2"},
+    "task_id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$"},
+    "task_name": {"type": "string", "pattern": "^jacobian/[a-z0-9][a-z0-9-]*$"},
+    "evaluation_kind": {"type": "string", "minLength": 1},
+    "domain": {"type": "string", "minLength": 1},
+    "primary_domain": {"enum": ["algebra", "analysis", "combinatorics", "geometry-topology", "graph-theory", "linear-algebra", "logic-formal-mathematics", "number-theory", "optimization", "probability-statistics", "research-methodology", "software-systems"]},
+    "field": {"type": "string", "minLength": 1},
+    "provenance_class": {"type": "string", "minLength": 1},
+    "provenance_ref": {"type": "string", "minLength": 1},
+    "assurance_ceiling": {"enum": ["UNVERIFIED", "COMPUTED", "VERIFIED"]},
+    "required_provider": {"type": "string", "minLength": 1},
+    "environment_profile": {"type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$"},
+    "verifier_contract_version": {"type": "string", "pattern": "^[0-9]+$"},
+    "evaluation_owner": {"type": "string", "pattern": "^jacobian/[a-z0-9][a-z0-9-]*$"}
+  }
+}

@@ -1,0 +1,500 @@
+{
+  "result": {
+    "certificate": {
+      "constraint_residual": [
+        {
+          "coefficient": 2,
+          "exponents": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "coefficient": -1,
+          "exponents": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            2
+          ]
+        },
+        {
+          "coefficient": -2,
+          "exponents": [
+            0,
+            0,
+            0,
+            0,
+            1,
+            1
+          ]
+        },
+        {
+          "coefficient": -1,
+          "exponents": [
+            0,
+            0,
+            0,
+            0,
+            2,
+            0
+          ]
+        },
+        {
+          "coefficient": -2,
+          "exponents": [
+            0,
+            0,
+            0,
+            1,
+            0,
+            1
+          ]
+        },
+        {
+          "coefficient": -2,
+          "exponents": [
+            0,
+            0,
+            0,
+            1,
+            1,
+            0
+          ]
+        },
+        {
+          "coefficient": -1,
+          "exponents": [
+            0,
+            0,
+            0,
+            2,
+            0,
+            0
+          ]
+        },
+        {
+          "coefficient": -1,
+          "exponents": [
+            0,
+            0,
+            2,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "coefficient": -2,
+          "exponents": [
+            0,
+            1,
+            1,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "coefficient": -1,
+          "exponents": [
+            0,
+            2,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "coefficient": -2,
+          "exponents": [
+            1,
+            0,
+            1,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "coefficient": -2,
+          "exponents": [
+            1,
+            1,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "coefficient": -1,
+          "exponents": [
+            2,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "d": [
+        {
+          "coefficient": 1,
+          "exponents": [
+            0,
+            0,
+            1,
+            0,
+            0,
+            1
+          ]
+        },
+        {
+          "coefficient": 1,
+          "exponents": [
+            0,
+            1,
+            0,
+            0,
+            1,
+            0
+          ]
+        },
+        {
+          "coefficient": 1,
+          "exponents": [
+            1,
+            0,
+            0,
+            1,
+            0,
+            0
+          ]
+        }
+      ],
+      "residual": [
+        {
+          "coefficient": 1,
+          "exponents": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "coefficient": -1,
+          "exponents": [
+            0,
+            0,
+            0,
+            0,
+            1,
+            1
+          ]
+        },
+        {
+          "coefficient": -1,
+          "exponents": [
+            0,
+            0,
+            0,
+            1,
+            0,
+            1
+          ]
+        },
+        {
+          "coefficient": -1,
+          "exponents": [
+            0,
+            0,
+            0,
+            1,
+            1,
+            0
+          ]
+        },
+        {
+          "coefficient": -1,
+          "exponents": [
+            0,
+            0,
+            1,
+            0,
+            0,
+            1
+          ]
+        },
+        {
+          "coefficient": -1,
+          "exponents": [
+            0,
+            1,
+            0,
+            0,
+            1,
+            0
+          ]
+        },
+        {
+          "coefficient": -1,
+          "exponents": [
+            0,
+            1,
+            1,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "coefficient": -1,
+          "exponents": [
+            1,
+            0,
+            0,
+            1,
+            0,
+            0
+          ]
+        },
+        {
+          "coefficient": -1,
+          "exponents": [
+            1,
+            0,
+            1,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "coefficient": -1,
+          "exponents": [
+            1,
+            1,
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "sos_twice": [
+        {
+          "coefficient": 1,
+          "exponents": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            2
+          ]
+        },
+        {
+          "coefficient": 1,
+          "exponents": [
+            0,
+            0,
+            0,
+            0,
+            2,
+            0
+          ]
+        },
+        {
+          "coefficient": 1,
+          "exponents": [
+            0,
+            0,
+            0,
+            2,
+            0,
+            0
+          ]
+        },
+        {
+          "coefficient": -2,
+          "exponents": [
+            0,
+            0,
+            1,
+            0,
+            0,
+            1
+          ]
+        },
+        {
+          "coefficient": 1,
+          "exponents": [
+            0,
+            0,
+            2,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "coefficient": -2,
+          "exponents": [
+            0,
+            1,
+            0,
+            0,
+            1,
+            0
+          ]
+        },
+        {
+          "coefficient": 1,
+          "exponents": [
+            0,
+            2,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "coefficient": -2,
+          "exponents": [
+            1,
+            0,
+            0,
+            1,
+            0,
+            0
+          ]
+        },
+        {
+          "coefficient": 1,
+          "exponents": [
+            2,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "u": [
+        {
+          "coefficient": 1,
+          "exponents": [
+            0,
+            1,
+            1,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "coefficient": 1,
+          "exponents": [
+            1,
+            0,
+            1,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "coefficient": 1,
+          "exponents": [
+            1,
+            1,
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      "v": [
+        {
+          "coefficient": 1,
+          "exponents": [
+            0,
+            0,
+            0,
+            0,
+            1,
+            1
+          ]
+        },
+        {
+          "coefficient": 1,
+          "exponents": [
+            0,
+            0,
+            0,
+            1,
+            0,
+            1
+          ]
+        },
+        {
+          "coefficient": 1,
+          "exponents": [
+            0,
+            0,
+            0,
+            1,
+            1,
+            0
+          ]
+        }
+      ]
+    },
+    "constant": {
+      "denominator": 1,
+      "numerator": 2
+    },
+    "equality_witness": {
+      "a": {
+        "denominator": 3,
+        "numerator": 1
+      },
+      "b": {
+        "denominator": 3,
+        "numerator": 1
+      },
+      "c": {
+        "denominator": 3,
+        "numerator": 1
+      },
+      "x": {
+        "denominator": 3,
+        "numerator": 1
+      },
+      "y": {
+        "denominator": 3,
+        "numerator": 1
+      },
+      "z": {
+        "denominator": 3,
+        "numerator": 1
+      }
+    },
+    "proof_mode": "AMGM_SQUARES"
+  }
+}

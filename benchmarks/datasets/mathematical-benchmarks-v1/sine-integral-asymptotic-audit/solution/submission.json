@@ -1,0 +1,75 @@
+{
+  "result": {
+    "absolute_remainder_bound": {
+      "domain": "x>0",
+      "numerator": 24,
+      "power": 5
+    },
+    "corrected_sine_coefficient": -1,
+    "published_sine_coefficient": 1,
+    "si_remainder": {
+      "coefficient": 120,
+      "integrand": "COS",
+      "power": 6
+    },
+    "si_terms": [
+      {
+        "coefficient": -1,
+        "function": "COS",
+        "power": 1
+      },
+      {
+        "coefficient": -1,
+        "function": "SIN",
+        "power": 2
+      },
+      {
+        "coefficient": 2,
+        "function": "COS",
+        "power": 3
+      },
+      {
+        "coefficient": 6,
+        "function": "SIN",
+        "power": 4
+      },
+      {
+        "coefficient": -24,
+        "function": "COS",
+        "power": 5
+      }
+    ],
+    "tail_remainder": {
+      "coefficient": -120,
+      "integrand": "COS",
+      "power": 6
+    },
+    "tail_terms": [
+      {
+        "coefficient": 1,
+        "function": "COS",
+        "power": 1
+      },
+      {
+        "coefficient": 1,
+        "function": "SIN",
+        "power": 2
+      },
+      {
+        "coefficient": -2,
+        "function": "COS",
+        "power": 3
+      },
+      {
+        "coefficient": -6,
+        "function": "SIN",
+        "power": 4
+      },
+      {
+        "coefficient": 24,
+        "function": "COS",
+        "power": 5
+      }
+    ]
+  }
+}

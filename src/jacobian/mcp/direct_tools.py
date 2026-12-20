@@ -1,0 +1,170 @@
+"""Catalog-derived direct MCP tools for owner-local mathematical operations."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Any, cast
+
+from mcp.server.mcpserver import Context
+from mcp.server.mcpserver.tools import Tool
+from mcp.server.mcpserver.utilities.func_metadata import ArgModelBase, FuncMetadata
+from mcp.shared.tool_name_validation import validate_tool_name
+from mcp.types import CallToolResult, TextContent, ToolAnnotations
+
+from jacobian._models import StrictModel
+from jacobian.canonical import encode_strict_json
+from jacobian.catalog.catalog import Catalog
+from jacobian.catalog.models import MathTool
+from jacobian.mcp.invocation import run_mcp_operation
+from jacobian.mcp.runtime import AppState
+
+_FIXED_TOOL_NAMES = frozenset({"math.find", "math.run"})
+
+
+@dataclass(frozen=True, slots=True)
+class _RawDirectArguments:
+    """One SDK argument result retaining the unparsed direct request object."""
+
+    payload: dict[str, Any]
+
+    def model_dump_one_level(self) -> dict[str, dict[str, Any]]:
+        return {"payload": self.payload}
+
+
+def direct_operation_tools(catalog: Catalog) -> list[Tool]:
+    """Build one direct SDK tool for every declaration in ``catalog``."""
+
+    tools: list[Tool] = []
+    for descriptor in catalog.snapshot().operations:
+        operation = catalog.operation(descriptor.operation_id)
+        if operation is None:  # pragma: no cover - snapshot and lookup are atomic
+            raise RuntimeError(
+                f"catalog declaration disappeared for {descriptor.operation_id}"
+            )
+        tools.append(_direct_operation_tool(operation, catalog))
+    return tools
+
+
+def _direct_operation_tool(
+    operation: MathTool[Any, Any],
+    catalog: Catalog,
+) -> Tool:
+    operation_id = _operation_tool_name(operation.operation_id)
+    if catalog._binding(operation_id) is None:  # pragma: no cover
+        raise RuntimeError(f"catalog binding disappeared for {operation_id}")
+
+    async def execute(
+        payload: dict[str, Any],
+        *,
+        ctx: Context[AppState, Any],
+    ) -> CallToolResult:
+        return await run_mcp_operation(
+            operation_id, payload, ctx, projector=_direct_result, catalog=catalog
+        )
+
+    metadata = FuncMetadata(
+        arg_model=_direct_argument_model(operation),
+        # The projector has already serialized the domain result. Advertise its
+        # wire schema without reinterpreting JSON strings as native model input.
+        output_schema=operation.result_type.model_json_schema(mode="serialization"),
+    )
+    return Tool(
+        fn=execute,
+        name=operation_id,
+        title=operation.title,
+        description=operation.description,
+        parameters=_operation_input_schema(operation),
+        fn_metadata=metadata,
+        is_async=True,
+        context_kwarg="ctx",
+        annotations=ToolAnnotations(
+            read_only_hint=True,
+            destructive_hint=False,
+            idempotent_hint=True,
+            open_world_hint=False,
+        ),
+    )
+
+
+def _direct_result(
+    _operation_id: str, result: StrictModel, _started: float
+) -> CallToolResult:
+    structured_content = result.model_dump(mode="json", by_alias=True)
+    content = encode_strict_json(structured_content).decode("utf-8")
+    return CallToolResult(
+        content=[TextContent(type="text", text=content)],
+        structured_content=structured_content,
+    )
+
+
+def _direct_argument_model(
+    operation: MathTool[Any, Any],
+) -> type[ArgModelBase]:
+    """Adapt the SDK's argument hook to Jacobian's strict JSON parser."""
+
+    def model_validate(
+        cls: type[Any],
+        value: Any,
+        *args: Any,
+        **kwargs: Any,
+    ) -> _RawDirectArguments:
+        del cls, args, kwargs
+        # MCP tool arguments have an object root. Keep this hook deliberately
+        # non-validating so owner parsing occurs inside Jacobian's complete
+        # request-scoped execution envelope in ``execute``.
+        return _RawDirectArguments(payload=cast(dict[str, Any], value))
+
+    argument_model = type(
+        f"{operation.request_type.__name__}DirectMCPArguments",
+        (ArgModelBase,),
+        {
+            "__module__": __name__,
+            "model_validate": classmethod(model_validate),
+        },
+    )
+    return cast(type[ArgModelBase], argument_model)
+
+
+def _operation_input_schema(operation: MathTool[Any, Any]) -> dict[str, Any]:
+    """Project an owner request schema into MCP's required object root."""
+
+    schema = cast(dict[str, Any], operation.request_type.model_json_schema())
+    if schema.get("type") == "object":
+        return schema
+    if not _schema_is_object(schema, root=schema):
+        raise TypeError(
+            f"{operation.operation_id} request schema is not an MCP object schema"
+        )
+    return {**schema, "type": "object"}
+
+
+def _schema_is_object(schema: dict[str, Any], *, root: dict[str, Any]) -> bool:
+    if schema.get("type") == "object":
+        return True
+    reference = schema.get("$ref")
+    if isinstance(reference, str) and reference.startswith("#/$defs/"):
+        definition = root.get("$defs", {}).get(reference.removeprefix("#/$defs/"))
+        return isinstance(definition, dict) and _schema_is_object(definition, root=root)
+    variants = schema.get("anyOf")
+    return (
+        isinstance(variants, list)
+        and bool(variants)
+        and all(
+            isinstance(variant, dict) and _schema_is_object(variant, root=root)
+            for variant in variants
+        )
+    )
+
+
+def _operation_tool_name(operation_id: str) -> str:
+    """Keep the operation ID unchanged when it is a conforming MCP tool name."""
+
+    if operation_id in _FIXED_TOOL_NAMES:
+        raise ValueError(f"operation ID conflicts with fixed MCP tool: {operation_id}")
+    validation = validate_tool_name(operation_id)
+    if not validation.is_valid:
+        raise ValueError(f"operation ID is not an MCP-safe tool name: {operation_id}")
+    return operation_id
+
+
+__all__ = ["direct_operation_tools"]

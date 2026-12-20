@@ -1,0 +1,73 @@
+{
+    "public_notes": "The verifier replays the task-specific mathematical predicate from the submitted result. The public certificate domain permits moduli from 2 through 64. Submit 2 through 64 distinct quadratic residues, each an integer from 0 through 63, and an integer target residue from 0 through 63. These bounds follow from the largest permitted modulus; the verifier checks the complete residue set, target, and obstruction for the chosen modulus.",
+    "schema_definitions": {},
+    "schema_version": "1",
+    "submission_path": "/app/submission.json",
+    "submission_result": {
+        "additionalProperties": false,
+        "properties": {
+            "classification": {
+                "additionalProperties": false,
+                "properties": {
+                    "class_key": {
+                        "const": "SQUAREFREE_KERNEL"
+                    },
+                    "independent_selection": {
+                        "const": "ONE_ELEMENT_PER_DISTINCT_CLASS"
+                    },
+                    "pair_count_formula": {
+                        "const": "SUM_OF_SQUARED_CLASS_SIZES"
+                    },
+                    "product_square_iff": {
+                        "const": "KERNELS_EQUAL"
+                    }
+                },
+                "required": [
+                    "class_key",
+                    "product_square_iff",
+                    "pair_count_formula",
+                    "independent_selection"
+                ],
+                "type": "object"
+            },
+            "modular_obstruction": {
+                "additionalProperties": false,
+                "properties": {
+                    "modulus": {
+                        "maximum": 64,
+                        "minimum": 2,
+                        "type": "integer"
+                    },
+                    "quadratic_residues": {
+                        "items": {
+                            "maximum": 63,
+                            "minimum": 0,
+                            "type": "integer"
+                        },
+                        "maxItems": 64,
+                        "minItems": 2,
+                        "type": "array",
+                        "uniqueItems": true
+                    },
+                    "target_residue": {
+                        "maximum": 63,
+                        "minimum": 0,
+                        "type": "integer"
+                    }
+                },
+                "required": [
+                    "modulus",
+                    "target_residue",
+                    "quadratic_residues"
+                ],
+                "type": "object"
+            }
+        },
+        "required": [
+            "classification",
+            "modular_obstruction"
+        ],
+        "type": "object"
+    },
+    "task_id": "jacobian/squarefree-class-independence-audit"
+}

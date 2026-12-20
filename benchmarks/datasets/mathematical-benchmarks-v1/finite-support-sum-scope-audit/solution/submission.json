@@ -1,0 +1,68 @@
+{
+  "result": {
+    "n": 6,
+    "partial_sum_lower_bound": 6,
+    "ratio_bound": {
+      "denominator": 4,
+      "numerator": 3
+    },
+    "ratio_threshold": 2,
+    "summand_values": [
+      {
+        "denominator": 1,
+        "numerator": 1
+      },
+      {
+        "denominator": 1,
+        "numerator": 1
+      },
+      {
+        "denominator": 1,
+        "numerator": 1
+      },
+      {
+        "denominator": 1,
+        "numerator": 1
+      },
+      {
+        "denominator": 1,
+        "numerator": 1
+      },
+      {
+        "denominator": 1,
+        "numerator": 1
+      }
+    ],
+    "tail_singletons": [
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+    ],
+    "truncated_checkpoints": [
+      {
+        "n": 3,
+        "value": {
+          "denominator": 8,
+          "numerator": 19
+        }
+      },
+      {
+        "n": 5,
+        "value": {
+          "denominator": 64000,
+          "numerator": 31977
+        }
+      },
+      {
+        "n": 8,
+        "value": {
+          "denominator": 89915392000,
+          "numerator": 1104133833
+        }
+      }
+    ]
+  }
+}

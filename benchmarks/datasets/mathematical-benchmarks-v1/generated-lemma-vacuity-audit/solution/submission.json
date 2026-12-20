@@ -1,0 +1,45 @@
+{
+  "result": {
+    "common_divisor_audit": {
+      "a": 1,
+      "b": 2,
+      "d": 1,
+      "defect": "TRIVIAL_EXISTENTIAL_WITNESS",
+      "dividends": [
+        7,
+        1,
+        3
+      ],
+      "original_premise_holds": false
+    },
+    "source_theorem_status": "NOT_ASSESSED",
+    "square_bound_audit": {
+      "corrected_contract_ast": {
+        "body": {
+          "antecedent": "a_plus_b_equals_k_squared",
+          "consequent": "k_between_declared_bounds",
+          "operator": "IMPLIES"
+        },
+        "quantifier": "FORALL",
+        "variable": "k"
+      },
+      "defect": "EXISTENTIAL_IMPLICATION_VACUITY",
+      "nonvacuous_check": {
+        "a": 100,
+        "antecedent_holds": true,
+        "b": 125,
+        "bounds_hold": true,
+        "frozen_formula_holds": true,
+        "k": 15
+      },
+      "vacuity_witness": {
+        "a": 100,
+        "antecedent_holds": false,
+        "b": 101,
+        "bounds_hold": false,
+        "frozen_formula_holds": true,
+        "k": 0
+      }
+    }
+  }
+}

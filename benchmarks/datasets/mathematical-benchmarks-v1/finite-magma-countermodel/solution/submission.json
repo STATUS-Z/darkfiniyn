@@ -1,0 +1,24 @@
+{
+  "result": {
+    "minimality_checked_orders": [
+      1
+    ],
+    "order": 2,
+    "premise_holds_universally": true,
+    "refuting_assignment": {
+      "x": 0,
+      "y": 1
+    },
+    "table": [
+      [
+        0,
+        1
+      ],
+      [
+        0,
+        1
+      ]
+    ],
+    "target_holds_universally": false
+  }
+}

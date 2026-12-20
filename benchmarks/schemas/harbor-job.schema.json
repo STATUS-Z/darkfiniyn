@@ -1,0 +1,154 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://jacobian.invalid/benchmarks/schemas/harbor-job.schema.json",
+  "title": "Harbor job configuration",
+  "description": "Reference contract for Harbor job JSON files committed under each dataset. Jobs select Harbor task bundles directly or use Harbor dataset paths and task-name filters.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["jobs_dir", "n_attempts", "timeout_multiplier", "orchestrator", "environment", "agents"],
+  "oneOf": [
+    {"required": ["tasks"], "not": {"required": ["datasets"]}},
+    {"required": ["datasets"], "not": {"required": ["tasks"]}}
+  ],
+  "properties": {
+    "jobs_dir": {"type": "string", "minLength": 1},
+    "n_attempts": {"type": "integer", "minimum": 1},
+    "timeout_multiplier": {"type": "number", "exclusiveMinimum": 0},
+    "artifacts": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "oneOf": [
+          {"type": "string", "pattern": "^/.+$"},
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["source", "service"],
+            "properties": {
+              "source": {"type": "string", "pattern": "^/.+$"},
+              "destination": {"type": "string", "minLength": 1},
+              "exclude": {
+                "type": "array",
+                "items": {"type": "string", "minLength": 1}
+              },
+              "service": {"type": "string", "minLength": 1}
+            }
+          }
+        ]
+      },
+      "description": "Absolute container paths collected by Harbor for observation evidence, optionally from a named Compose sidecar."
+    },
+    "orchestrator": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type"],
+      "properties": {
+        "type": {"type": "string", "minLength": 1},
+        "n_concurrent_trials": {"type": "integer", "minimum": 1},
+        "quiet": {"type": "boolean"}
+      }
+    },
+    "environment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type"],
+      "properties": {
+        "type": {"type": "string", "minLength": 1},
+        "force_build": {"type": "boolean"},
+        "delete": {"type": "boolean"},
+        "extra_docker_compose": {
+          "type": "array",
+          "items": {"type": "string", "minLength": 1}
+        },
+        "extra_allowed_hosts": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {"type": "string", "minLength": 1},
+          "description": "Run-specific hostnames merged into the environment network baseline for the agent phase."
+        }
+      }
+    },
+    "agents": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name"],
+        "properties": {
+          "name": {"type": "string", "minLength": 1},
+          "model_name": {"type": "string", "minLength": 1},
+          "skills": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {"type": "string", "minLength": 1}
+          },
+          "kwargs": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "version": {"type": "string", "minLength": 1},
+              "prompt_template_path": {"type": "string", "minLength": 1},
+              "reasoning_effort": {"type": "string", "minLength": 1},
+              "web_search": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Codex web-search mode for observation jobs (for example, disabled)."
+              }
+            }
+          },
+          "mcp_servers": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["name", "transport", "url"],
+              "properties": {
+                "name": {"type": "string", "minLength": 1},
+                "transport": {"type": "string", "minLength": 1},
+                "url": {"type": "string", "minLength": 1}
+              }
+            }
+          }
+        }
+      }
+    },
+    "datasets": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["path"],
+        "properties": {
+          "path": {"type": "string", "minLength": 1},
+          "task_names": {
+            "type": "array",
+            "items": {"type": "string", "minLength": 1}
+          }
+        }
+      }
+    },
+    "tasks": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["path"],
+        "properties": {"path": {"type": "string", "minLength": 1}}
+      }
+    },
+    "snapshot_id": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "description": "Immutable benchmark snapshot ID this job binds to. Observation evidence reads this (or the runtime snapshot's equivalent) and requires agreement."
+    },
+    "harbor_version": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Pinned Harbor runner version this job was authored against. Observation evidence reads this (or the runtime snapshot's equivalent) and requires agreement."
+    }
+  }
+}

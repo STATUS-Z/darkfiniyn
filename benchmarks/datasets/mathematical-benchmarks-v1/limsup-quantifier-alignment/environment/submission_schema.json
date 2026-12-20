@@ -1,0 +1,77 @@
+{
+  "$defs": {
+    "model": {
+      "additionalProperties": false,
+      "properties": {
+        "distinguishing_index": {
+          "maximum": 7,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "intended_truth": {
+          "type": "boolean"
+        },
+        "limsup_values": {
+          "items": {
+            "additionalProperties": false,
+            "properties": {
+              "denominator": {
+                "minimum": 1,
+                "type": "integer"
+              },
+              "numerator": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "numerator",
+              "denominator"
+            ],
+            "type": "object"
+          },
+          "maxItems": 8,
+          "minItems": 2,
+          "type": "array"
+        },
+        "proposed_truth": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "limsup_values",
+        "intended_truth",
+        "proposed_truth",
+        "distinguishing_index"
+      ],
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "result": {
+      "additionalProperties": false,
+      "properties": {
+        "intended_only_model": {
+          "$ref": "#/$defs/model"
+        },
+        "proposed_only_model": {
+          "$ref": "#/$defs/model"
+        },
+        "relationship": {
+          "const": "INCOMPARABLE"
+        }
+      },
+      "required": [
+        "relationship",
+        "intended_only_model",
+        "proposed_only_model"
+      ],
+      "type": "object"
+    }
+  },
+  "required": [
+    "result"
+  ],
+  "type": "object"
+}

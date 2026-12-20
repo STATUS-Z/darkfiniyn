@@ -1,0 +1,37 @@
+{
+  "result": {
+    "cases": [
+      {
+        "case_id": "axiom-type-closure",
+        "closure": [
+          "A0",
+          "A1",
+          "A2"
+        ],
+        "missing": [
+          "A0",
+          "A1"
+        ],
+        "missing_roles": {
+          "A0": "TYPE_DEPENDENCY",
+          "A1": "TYPE_DEPENDENCY"
+        },
+        "status": "INCOMPLETE"
+      },
+      {
+        "case_id": "native-decide-trust",
+        "closure": [
+          "Lean.ofReduceBool",
+          "Lean.trustCompiler"
+        ],
+        "missing": [
+          "Lean.trustCompiler"
+        ],
+        "missing_roles": {
+          "Lean.trustCompiler": "COMPILER_TRUST"
+        },
+        "status": "INCOMPLETE"
+      }
+    ]
+  }
+}

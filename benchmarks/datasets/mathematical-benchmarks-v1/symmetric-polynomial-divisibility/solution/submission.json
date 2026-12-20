@@ -1,0 +1,144 @@
+{
+  "result": {
+    "divisibility_conclusion": "TARGET_DIVISIBLE_BY_N",
+    "generator_multipliers": [
+      [
+        {
+          "coefficient": "1",
+          "exponents": [
+            0,
+            0,
+            0,
+            3
+          ]
+        },
+        {
+          "coefficient": "1",
+          "exponents": [
+            0,
+            0,
+            3,
+            0
+          ]
+        },
+        {
+          "coefficient": "1",
+          "exponents": [
+            0,
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "coefficient": "1",
+          "exponents": [
+            0,
+            3,
+            0,
+            0
+          ]
+        },
+        {
+          "coefficient": "1",
+          "exponents": [
+            1,
+            0,
+            1,
+            1
+          ]
+        },
+        {
+          "coefficient": "1",
+          "exponents": [
+            1,
+            1,
+            0,
+            1
+          ]
+        },
+        {
+          "coefficient": "1",
+          "exponents": [
+            1,
+            1,
+            1,
+            0
+          ]
+        },
+        {
+          "coefficient": "1",
+          "exponents": [
+            3,
+            0,
+            0,
+            0
+          ]
+        }
+      ],
+      [
+        {
+          "coefficient": "-1",
+          "exponents": [
+            0,
+            0,
+            1,
+            1
+          ]
+        },
+        {
+          "coefficient": "-1",
+          "exponents": [
+            0,
+            1,
+            0,
+            1
+          ]
+        },
+        {
+          "coefficient": "-1",
+          "exponents": [
+            0,
+            1,
+            1,
+            0
+          ]
+        },
+        {
+          "coefficient": "-1",
+          "exponents": [
+            1,
+            0,
+            0,
+            1
+          ]
+        },
+        {
+          "coefficient": "-1",
+          "exponents": [
+            1,
+            0,
+            1,
+            0
+          ]
+        },
+        {
+          "coefficient": "-1",
+          "exponents": [
+            1,
+            1,
+            0,
+            0
+          ]
+        }
+      ]
+    ],
+    "identity_conclusion": "TARGET_IN_HYPOTHESIS_IDEAL",
+    "variables": [
+      "a",
+      "b",
+      "c",
+      "d"
+    ]
+  }
+}

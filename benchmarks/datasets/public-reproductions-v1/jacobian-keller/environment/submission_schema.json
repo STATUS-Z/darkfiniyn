@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "result": {
+      "additionalProperties": false,
+      "properties": {
+        "determinant": {
+          "additionalProperties": false,
+          "properties": {
+            "terms": {
+              "items": {
+                "additionalProperties": false,
+                "properties": {
+                  "coefficient": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "den": {
+                        "type": "string"
+                      },
+                      "num": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "num",
+                      "den"
+                    ],
+                    "type": "object"
+                  },
+                  "exponents": {
+                    "items": {
+                      "type": "integer"
+                    },
+                    "type": "array"
+                  }
+                },
+                "required": [
+                  "coefficient",
+                  "exponents"
+                ],
+                "type": "object"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "terms"
+          ],
+          "type": "object"
+        },
+        "keller_condition_verified": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "keller_condition_verified",
+        "determinant"
+      ],
+      "type": "object"
+    }
+  },
+  "required": [
+    "result"
+  ],
+  "type": "object"
+}
