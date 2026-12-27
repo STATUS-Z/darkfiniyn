@@ -51,27 +51,27 @@ jobs:
           fi
 
       - name: Stop when already current
-        if: ${{ steps.report.outputs.current == 'true' }}
+        if: "${{ steps.report.outputs.current == 'true' }}"
         run: echo "vendor/jacobian already matches jacobian/main"
 
       - name: Dry run
-        if: ${{ steps.report.outputs.current != 'true' && inputs.dry_run }}
+        if: "${{ steps.report.outputs.current != 'true' && inputs.dry_run }}"
         run: echo "dry run: subtree pull skipped"
 
       - name: Update vendored Jacobian
-        if: ${{ steps.report.outputs.current != 'true' && inputs.dry_run != true }}
+        if: "${{ steps.report.outputs.current != 'true' && inputs.dry_run != true }}"
         run: |
           git config user.name "STATUS-Z"
           git config user.email "192288626+STATUS-Z@users.noreply.github.com"
           git subtree pull --prefix vendor/jacobian jacobian main --squash -m "Update vendored Jacobian to current main."
 
       - uses: actions/setup-python@v5
-        if: ${{ steps.report.outputs.current != 'true' && inputs.dry_run != true }}
+        if: "${{ steps.report.outputs.current != 'true' && inputs.dry_run != true }}"
         with:
           python-version: "3.11"
 
       - name: Install and test
-        if: ${{ steps.report.outputs.current != 'true' && inputs.dry_run != true }}
+        if: "${{ steps.report.outputs.current != 'true' && inputs.dry_run != true }}"
         run: |
           python -m pip install --upgrade pip
           pip install pytest pyyaml "mcp>=1.0"
@@ -79,7 +79,7 @@ jobs:
           python -m pytest tests -q
 
       - name: Push updated main
-        if: ${{ steps.report.outputs.current != 'true' && inputs.dry_run != true }}
+        if: "${{ steps.report.outputs.current != 'true' && inputs.dry_run != true }}"
         run: git push origin HEAD:main
 
       - name: Open or update a conflict issue
