@@ -5,6 +5,11 @@ from __future__ import annotations
 from typing import NoReturn
 
 import pytest
+from tests.math.function_fields._examples import element as _element
+from tests.math.function_fields._examples import evaluate as _evaluate_rational_function
+from tests.math.function_fields._examples import rational as _rational
+from tests.math.function_fields._examples import rational_field as _rational_field
+from tests.math.function_fields._examples import square_root_x as _quadratic_field
 
 from jacobian.catalog.models import (
     OperationDomainValidationError,
@@ -12,56 +17,8 @@ from jacobian.catalog.models import (
 )
 from jacobian.math.function_fields import (
     FiniteFunctionFieldElement,
-    PrimeFieldPolynomial,
-    PrimeFieldRationalFunction,
     function_field_element_add,
 )
-from jacobian.math.function_fields._models import (
-    FiniteFunctionField,
-)
-
-
-def _polynomial(prime: int, coefficients: tuple[int, ...]) -> PrimeFieldPolynomial:
-    return PrimeFieldPolynomial(characteristic=prime, coefficients=coefficients)
-
-
-def _rational(
-    prime: int, numerator: tuple[int, ...], denominator: tuple[int, ...] = (1,)
-) -> PrimeFieldRationalFunction:
-    return PrimeFieldRationalFunction(
-        numerator=_polynomial(prime, numerator),
-        denominator=_polynomial(prime, denominator),
-    )
-
-
-def _rational_field(prime: int) -> FiniteFunctionField:
-    return FiniteFunctionField(
-        characteristic=prime,
-        variable="x",
-        generator="y",
-        defining_polynomial=(_rational(prime, (1,)),),
-    )
-
-
-def _quadratic_field(prime: int) -> FiniteFunctionField:
-    # y^2 - x is irreducible over GF(p)(x), since x has odd valuation at 0.
-    return FiniteFunctionField(
-        characteristic=prime,
-        variable="x",
-        generator="y",
-        defining_polynomial=(
-            _rational(prime, (0, prime - 1)),
-            _rational(prime, (0,)),
-            _rational(prime, (1,)),
-        ),
-    )
-
-
-def _element(
-    field: FiniteFunctionField,
-    coordinates: tuple[PrimeFieldRationalFunction, ...],
-) -> FiniteFunctionFieldElement:
-    return FiniteFunctionFieldElement(field=field, coordinates=coordinates)
 
 
 def test_rational_function_sum_is_reduced_and_retains_its_field_parent() -> None:
@@ -73,21 +30,6 @@ def test_rational_function_sum_is_reduced_and_retains_its_field_parent() -> None
 
     assert result.field == field
     assert result.coordinates == (_rational(7, (3, 2), (2, 3, 1)),)
-
-
-def _evaluate_polynomial(coefficients: tuple[int, ...], point: int, prime: int) -> int:
-    value = 0
-    for coefficient in reversed(coefficients):
-        value = (value * point + coefficient) % prime
-    return value
-
-
-def _evaluate_rational_function(value: PrimeFieldRationalFunction, point: int) -> int:
-    prime = value.characteristic
-    numerator = _evaluate_polynomial(value.numerator.coefficients, point, prime)
-    denominator = _evaluate_polynomial(value.denominator.coefficients, point, prime)
-    assert denominator != 0
-    return numerator * pow(denominator, prime - 2, prime) % prime
 
 
 def _evaluate_quadratic_element(
@@ -142,17 +84,31 @@ def test_addition_rejects_different_field_parents() -> None:
     assert error.value.errors()[0]["type"] == "function_field.element_field_mismatch"
 
 
-def test_growth_admission_precedes_coordinate_addition(
-    monkeypatch: pytest.MonkeyPatch,
+@pytest.mark.parametrize(
+    "limit,reason",
+    [
+        (None, "addition_coefficient_growth"),
+        ("MAX_ELEMENT_ADDITION_WORK", "element_addition_work"),
+        ("MAX_ELEMENT_VALUE_BYTES", "element_addition_output"),
+    ],
+)
+def test_admission_precedes_coordinate_addition(
+    monkeypatch: pytest.MonkeyPatch, limit: str | None, reason: str
 ) -> None:
     import jacobian.math.function_fields.operations as operations
 
     field = _rational_field(7)
-    degree_twelve = (0,) * 12 + (1,)
-    left_denominator = (1,) + (0,) * 11 + (1,)
-    right_denominator = (1, 1) + (0,) * 10 + (1,)
-    left = _element(field, (_rational(7, degree_twelve, left_denominator),))
-    right = _element(field, (_rational(7, (1,), right_denominator),))
+    if limit is None:
+        left = _element(
+            field, (_rational(7, (0,) * 12 + (1,), (1,) + (0,) * 11 + (1,)),)
+        )
+        right = _element(field, (_rational(7, (1,), (1, 1) + (0,) * 10 + (1,)),))
+    else:
+        left = _element(field, (_rational(7, (1, 1)),))
+        right = _element(field, (_rational(7, (2, 1)),))
+        monkeypatch.setattr(
+            operations, limit, 0 if limit == "MAX_ELEMENT_ADDITION_WORK" else 1
+        )
 
     def unexpected_addition(*_args: object, **_kwargs: object) -> NoReturn:
         raise AssertionError("admission must run before rational-function addition")
@@ -160,39 +116,6 @@ def test_growth_admission_precedes_coordinate_addition(
     monkeypatch.setattr(operations, "rf_add", unexpected_addition)
     with pytest.raises(OperationResourceAdmissionError) as error:
         function_field_element_add(left, right)
-
     assert (
-        error.value.errors()[0]["type"]
-        == "function_field.addition_coefficient_growth_exceeds_envelope"
-    )
-
-
-def test_work_and_output_admission_precede_coordinate_addition(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    import jacobian.math.function_fields.operations as operations
-
-    field = _rational_field(7)
-    left = _element(field, (_rational(7, (1, 1)),))
-    right = _element(field, (_rational(7, (2, 1)),))
-
-    def unexpected_addition(*_args: object, **_kwargs: object) -> NoReturn:
-        raise AssertionError("admission must run before rational-function addition")
-
-    monkeypatch.setattr(operations, "rf_add", unexpected_addition)
-    monkeypatch.setattr(operations, "MAX_ELEMENT_ADDITION_WORK", 0)
-    with pytest.raises(OperationResourceAdmissionError) as work_error:
-        function_field_element_add(left, right)
-    assert (
-        work_error.value.errors()[0]["type"]
-        == "function_field.element_addition_work_exceeds_envelope"
-    )
-
-    monkeypatch.setattr(operations, "MAX_ELEMENT_ADDITION_WORK", 2_000_000)
-    monkeypatch.setattr(operations, "MAX_ELEMENT_VALUE_BYTES", 1)
-    with pytest.raises(OperationResourceAdmissionError) as output_error:
-        function_field_element_add(left, right)
-    assert (
-        output_error.value.errors()[0]["type"]
-        == "function_field.element_addition_output_exceeds_envelope"
+        error.value.errors()[0]["type"] == f"function_field.{reason}_exceeds_envelope"
     )

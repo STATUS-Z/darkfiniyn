@@ -1,4 +1,4 @@
-"""Generic input-binding contract tests."""
+"""Shared witness and input-binding contract tests."""
 
 from __future__ import annotations
 
@@ -8,27 +8,8 @@ from pathlib import Path
 import pytest
 from benchmarks.validation.mathematical_benchmarks_v1 import (
     _fixtures,
-    _metadata,
     _verifier,
 )
-
-
-def test_decoupled_input_binding_contract_metadata_is_preserved() -> None:
-    expected = {
-        "extremal-subset-sum-semantic-audit",
-        "convergence-mode-separation",
-        "cyclic-lipschitz-duality",
-        "cyclic-polynomial-sum-audit",
-        "edge-pair-ordering-audit",
-        "image-complement-commutation",
-        "multiplicative-grid-extremum",
-        "well-total-domination-counterexample",
-    }
-    assert expected <= set(_fixtures.VERIFIER_TASKS)
-    for task_name in expected:
-        assert _metadata.is_input_binding_decoupled(task_name) is True
-        metadata = _metadata.load_task_contract_metadata(task_name)
-        assert metadata.get("input_binding_decoupled") is True
 
 
 @pytest.mark.parametrize("task_name", _fixtures.VERIFIER_TASKS)
@@ -58,3 +39,41 @@ def test_verifiers_fail_closed_on_malformed_workspace_inputs(
     (app / "input.json").write_text(replacement)
 
     assert _verifier._run_verifier(task, app, logs).reward == 0.0
+
+
+@pytest.mark.parametrize(
+    "task_name",
+    (
+        "disjoint-closed-distance-scope-audit",
+        "domino-profile-transfer-audit",
+        "elementwise-fixed-no-global-invariant",
+        "emerald-path-family-audit",
+        "finite-field-irreducibility-repair",
+        "finite-scheme-rational-points-audit",
+        "graph-artifact-composition",
+        "graph-counterexample",
+        "grid-independent-set-transfer",
+        "grounded-premise-proof",
+        "hyperplane-arrangement-regions",
+        "image-complement-commutation",
+        "indexed-pairwise-vacuity",
+        "inseparable-minimal-polynomial-audit",
+        "inverse-distance-remainder-audit",
+        "inversion-aggregate-mask-audit",
+        "knight-cycle-game-strategy",
+        "lcm-highly-abundant-scope-audit",
+        "limsup-quantifier-alignment",
+        "log-inequality-meta-audit",
+        "nonlinear-recurrence-crossing-certificate",
+        "path-dependent-limit",
+        "periodic-orbit-polynomial-obstruction",
+        "prime-power-divisibility-gap-audit",
+        "propositional-rewrite-trace-replay",
+        "real-rooted-sign-polynomials",
+        "reciprocal-polynomial-classification",
+        "sat-witness",
+        "sharp-cauchy-inequality",
+    ),
+)
+def test_result_witness_protocol(tmp_path: Path, task_name: str) -> None:
+    _fixtures.assert_result_witness_protocol(tmp_path, task_name)

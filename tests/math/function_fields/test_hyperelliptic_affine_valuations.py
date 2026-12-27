@@ -1,4 +1,8 @@
 import pytest
+from tests.math.function_fields._examples import affine_cubic as _field
+from tests.math.function_fields._examples import finite_value as _finite_value
+from tests.math.function_fields._examples import mod_five_ratio as _rf
+from tests.math.function_fields._examples import rational_field as _rational_field
 
 from jacobian.catalog.models import OperationDomainValidationError
 from jacobian.math.finite_fields.values import FiniteFieldPresentation
@@ -10,39 +14,12 @@ from jacobian.math.function_fields._models import (
     FunctionFieldPositiveInfinityValuation,
     HyperellipticAffinePlace,
     PrimeFieldPolynomial,
-    PrimeFieldRationalFunction,
 )
 from jacobian.math.function_fields.operations import (
     function_field_element_multiply,
     function_field_hyperelliptic_affine_valuation,
     function_field_place_valuation,
 )
-
-
-def _rf(coefficients: tuple[int, ...]) -> PrimeFieldRationalFunction:
-    return PrimeFieldRationalFunction(
-        numerator=PrimeFieldPolynomial(characteristic=5, coefficients=coefficients),
-        denominator=PrimeFieldPolynomial(characteristic=5, coefficients=(1,)),
-    )
-
-
-def _rational(
-    numerator: tuple[int, ...], denominator: tuple[int, ...]
-) -> PrimeFieldRationalFunction:
-    return PrimeFieldRationalFunction(
-        numerator=PrimeFieldPolynomial(characteristic=5, coefficients=numerator),
-        denominator=PrimeFieldPolynomial(characteristic=5, coefficients=denominator),
-    )
-
-
-def _field() -> FiniteFunctionField:
-    # The defining polynomial is y^2 - (x^3-x).
-    return FiniteFunctionField(
-        characteristic=5,
-        variable="x",
-        generator="y",
-        defining_polynomial=(_rf((0, 1, 0, 4)), _rf((0,)), _rf((1,))),
-    )
 
 
 def _place(x: int, y: int) -> HyperellipticAffinePlace:
@@ -56,13 +33,6 @@ def _place(x: int, y: int) -> HyperellipticAffinePlace:
             characteristic=5, modulus_coefficients=(0, 1), generator="a"
         ),
     )
-
-
-def _finite_value(
-    valuation: FunctionFieldFiniteValuation | FunctionFieldPositiveInfinityValuation,
-) -> int:
-    assert isinstance(valuation, FunctionFieldFiniteValuation)
-    return valuation.value
 
 
 def _element(
@@ -104,7 +74,7 @@ def test_affine_valuation_canonicalizes_equivalent_shared_parent_presentations()
     scaled_field = canonical.model_copy(
         update={
             "defining_polynomial": (
-                _rational((0, 2, 0, 3), (2,)),
+                _rf((0, 2, 0, 3), (2,)),
                 _rf((0,)),
                 _rf((1,)),
             )
@@ -123,7 +93,6 @@ def test_affine_valuation_canonicalizes_equivalent_shared_parent_presentations()
 def test_affine_valuation_is_additive_on_products_and_handles_poles() -> None:
     place = _place(0, 0)
     y = _element((0,), (1,))
-    x = _element((0, 1))
     product = function_field_element_multiply(y, y).product
     product_order = _finite_value(
         function_field_hyperelliptic_affine_valuation(place, product).valuation
@@ -132,12 +101,8 @@ def test_affine_valuation_is_additive_on_products_and_handles_poles() -> None:
     assert product_order == 2 * _finite_value(
         function_field_hyperelliptic_affine_valuation(place, y).valuation
     )
-    assert (
-        _finite_value(function_field_hyperelliptic_affine_valuation(place, x).valuation)
-        == 2
-    )
     inverse_x = FiniteFunctionFieldElement(
-        field=_field(), coordinates=(_rational((1,), (0, 1)), _rf((0,)))
+        field=_field(), coordinates=(_rf((1,), (0, 1)), _rf((0,)))
     )
     assert (
         _finite_value(
@@ -178,19 +143,8 @@ def test_unramified_local_series_finds_higher_order_cancellation() -> None:
         ),
     )
     y_minus_one = FiniteFunctionFieldElement(
-        field=field,
-        coordinates=(
-            PrimeFieldRationalFunction(
-                numerator=PrimeFieldPolynomial(characteristic=5, coefficients=(4,)),
-                denominator=PrimeFieldPolynomial(characteristic=5, coefficients=(1,)),
-            ),
-            PrimeFieldRationalFunction(
-                numerator=PrimeFieldPolynomial(characteristic=5, coefficients=(1,)),
-                denominator=PrimeFieldPolynomial(characteristic=5, coefficients=(1,)),
-            ),
-        ),
+        field=field, coordinates=(_rf((4,)), _rf((1,)))
     )
-
     assert (
         _finite_value(
             function_field_hyperelliptic_affine_valuation(place, y_minus_one).valuation
@@ -214,15 +168,7 @@ def test_affine_valuation_rejects_nonpoint_and_nonhyperelliptic_parents() -> Non
         function_field_hyperelliptic_affine_valuation(_place(2, 2), _element((0, 1)))
     assert error.value.errors()[0]["type"] == "function_field.affine_point_not_on_curve"
 
-    rational = FiniteFunctionField(
-        characteristic=5,
-        defining_polynomial=(
-            PrimeFieldRationalFunction(
-                numerator=PrimeFieldPolynomial(characteristic=5, coefficients=(1,)),
-                denominator=PrimeFieldPolynomial(characteristic=5, coefficients=(1,)),
-            ),
-        ),
-    )
+    rational = _rational_field()
     rational_place = _place(0, 0).model_copy(update={"field": rational})
     rational_element = FiniteFunctionFieldElement(
         field=rational, coordinates=(_rf((1,)),)

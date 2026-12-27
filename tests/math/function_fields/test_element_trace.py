@@ -3,13 +3,15 @@
 from __future__ import annotations
 
 import pytest
+from tests.math.function_fields._examples import artin_schreier_field, rational_field
+from tests.math.function_fields._examples import element as _element
+from tests.math.function_fields._examples import evaluate as _evaluate
+from tests.math.function_fields._examples import rational as _rational
+from tests.math.function_fields._examples import square_root_x as _quadratic_y_squared_x
 
 from jacobian.canonical import encode_strict_json
 from jacobian.catalog.models import OperationResourceAdmissionError
 from jacobian.math.function_fields import (
-    FiniteFunctionFieldElement,
-    PrimeFieldPolynomial,
-    PrimeFieldRationalFunction,
     function_field_element_trace,
 )
 from jacobian.math.function_fields._models import (
@@ -19,52 +21,6 @@ from jacobian.math.function_fields._models import (
 from jacobian.math.function_fields._tools import TOOLS
 
 OPERATION_ID = "function_field.element.trace.compute"
-
-
-def _rational(
-    prime: int, numerator: tuple[int, ...], denominator: tuple[int, ...] = (1,)
-) -> PrimeFieldRationalFunction:
-    return PrimeFieldRationalFunction(
-        numerator=PrimeFieldPolynomial(characteristic=prime, coefficients=numerator),
-        denominator=PrimeFieldPolynomial(
-            characteristic=prime, coefficients=denominator
-        ),
-    )
-
-
-def _quadratic_y_squared_x() -> FiniteFunctionField:
-    return FiniteFunctionField(
-        characteristic=5,
-        variable="x",
-        generator="y",
-        defining_polynomial=(
-            _rational(5, (0, 4)),
-            _rational(5, (0,)),
-            _rational(5, (1,)),
-        ),
-    )
-
-
-def _element(
-    field: FiniteFunctionField,
-    coordinates: tuple[PrimeFieldRationalFunction, ...],
-) -> FiniteFunctionFieldElement:
-    return FiniteFunctionFieldElement(field=field, coordinates=coordinates)
-
-
-def _evaluate_polynomial(coefficients: tuple[int, ...], point: int, prime: int) -> int:
-    value = 0
-    for coefficient in reversed(coefficients):
-        value = (value * point + coefficient) % prime
-    return value
-
-
-def _evaluate(value: PrimeFieldRationalFunction, point: int) -> int:
-    prime = value.characteristic
-    numerator = _evaluate_polynomial(value.numerator.coefficients, point, prime)
-    denominator = _evaluate_polynomial(value.denominator.coefficients, point, prime)
-    assert denominator
-    return numerator * pow(denominator, prime - 2, prime) % prime
 
 
 def test_quadratic_trace_matches_sum_over_specialized_conjugates() -> None:
@@ -96,34 +52,18 @@ def test_quadratic_trace_matches_sum_over_specialized_conjugates() -> None:
 
 
 def test_trace_of_one_respects_characteristic_dividing_extension_degree() -> None:
-    # y^3+y+x is separable and irreducible over GF(2)(x), with extension degree
-    # 3. The trace of one is 3*1 = 1 in characteristic two.
-    field = FiniteFunctionField(
-        characteristic=2,
-        variable="x",
-        generator="y",
-        defining_polynomial=(
-            _rational(2, (0, 1)),
-            _rational(2, (1,)),
-            _rational(2, (0,)),
-            _rational(2, (1,)),
-        ),
+    # In the separable quadratic extension in characteristic two, Tr(1) = 0.
+    one, zero = _rational(2, (1,)), _rational(2, (0,))
+    assert (
+        function_field_element_trace(
+            _element(artin_schreier_field(), (one, zero))
+        ).trace
+        == zero
     )
-    one = _rational(2, (1,))
-    zero = _rational(2, (0,))
-
-    result = function_field_element_trace(_element(field, (one, zero, zero)))
-
-    assert result.trace == one
 
 
 def test_rational_function_field_trace_is_identity() -> None:
-    field = FiniteFunctionField(
-        characteristic=7,
-        variable="x",
-        generator="y",
-        defining_polynomial=(_rational(7, (1,)),),
-    )
+    field = rational_field(7)
     value = _rational(7, (1, 1), (1, 0, 1))
 
     result = function_field_element_trace(_element(field, (value,)))
@@ -200,10 +140,6 @@ def test_trace_growth_admission_precedes_rational_function_expansion(
 
     field = _quadratic_y_squared_x()
     element = _element(field, (_rational(5, (1,)), _rational(5, (1,))))
-    monkeypatch.setattr(
-        operations, "_preflight_inverse_operand", lambda _element: (field, element)
-    )
-    monkeypatch.setattr(operations, "_admit_field", lambda _field: None)
     monkeypatch.setattr(operations, "MAX_TRACE_WORK", 0)
 
     def unexpected_expansion(*_args: object, **_kwargs: object) -> None:
