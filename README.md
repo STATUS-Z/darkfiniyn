@@ -74,4 +74,8 @@ python3 -m venv .venv
 
 ## License
 
-See `LICENSE`.
+darkfiniyn's own work is under the Na'at Keystone License in `LICENSE`, the same
+license used by [Digitalplanets/hos](https://github.com/Digitalplanets/hos).
+
+The vendored Jacobian engine keeps its MIT license. See `vendor/jacobian/LICENSE`,
+`licenses/jacobian-MIT.txt`, and `NOTICE`.

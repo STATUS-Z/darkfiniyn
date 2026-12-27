@@ -1,0 +1,11 @@
+darkfiniyn license notice
+
+The project's own work is licensed under the Na'at Keystone License in LICENSE,
+the same license used by Digitalplanets/hos.
+
+darkfiniyn mutates Jacobian by morluto and Ysopwnable aka N0zoM1z0.
+The vendored Jacobian engine lives in vendor/jacobian and keeps the MIT License
+Jacobian ships:
+
+- MIT: vendor/jacobian/LICENSE
+  and licenses/jacobian-MIT.txt
