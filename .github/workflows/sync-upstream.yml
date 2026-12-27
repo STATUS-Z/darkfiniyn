@@ -1,0 +1,97 @@
+# Keep vendored Jacobian current with morluto/jacobian.
+# The original vendor add was squashed, so updates use subtree pull --squash.
+# Never push to the Jacobian repo. darkfiniyn's own history is preserved.
+name: Sync upstream
+
+on:
+  schedule:
+    - cron: "41 8 * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Fetch and report only; do not update or push
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: sync-upstream
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Fetch Jacobian
+        run: |
+          git remote add jacobian https://github.com/morluto/jacobian.git
+          git fetch jacobian main
+
+      - name: Report vendor drift
+        id: report
+        run: |
+          echo "jacobian $(git rev-parse --short jacobian/main)"
+          if git log -1 --grep="git-subtree-split: $(git rev-parse jacobian/main)" --fixed-strings | grep -q .; then
+            echo "current=true" >> "$GITHUB_OUTPUT"
+          else
+            # Also treat an exact vendor tree match as current.
+            if [ "$(git rev-parse HEAD:vendor/jacobian)" = "$(git rev-parse jacobian/main^{tree})" ]; then
+              echo "current=true" >> "$GITHUB_OUTPUT"
+            else
+              echo "current=false" >> "$GITHUB_OUTPUT"
+            fi
+          fi
+
+      - name: Stop when already current
+        if: steps.report.outputs.current == 'true'
+        run: echo "vendor/jacobian already matches jacobian/main"
+
+      - name: Dry run
+        if: steps.report.outputs.current != 'true' && inputs.dry_run
+        run: echo "dry run: subtree pull skipped"
+
+      - name: Update vendored Jacobian
+        if: steps.report.outputs.current != 'true' && inputs.dry_run != true
+        run: |
+          git config user.name "STATUS-Z"
+          git config user.email "192288626+STATUS-Z@users.noreply.github.com"
+          git subtree pull --prefix vendor/jacobian jacobian main --squash -m "Update vendored Jacobian to current main."
+
+      - uses: actions/setup-python@v5
+        if: steps.report.outputs.current != 'true' && inputs.dry_run != true
+        with:
+          python-version: "3.11"
+
+      - name: Install and test
+        if: steps.report.outputs.current != 'true' && inputs.dry_run != true
+        run: |
+          python -m pip install --upgrade pip
+          pip install pytest pyyaml "mcp>=1.0"
+          pip install -e .
+          python -m pytest tests -q
+
+      - name: Push updated main
+        if: steps.report.outputs.current != 'true' && inputs.dry_run != true
+        run: git push origin HEAD:main
+
+      - name: Open or update a conflict issue
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          title="Upstream merge conflicts"
+          body="Scheduled sync of morluto/jacobian main into STATUS-Z/darkfiniyn vendor/jacobian failed. Check the workflow run. History was not rewritten."
+          existing=$(gh issue list --search "$title in:title" --state open --json number --jq '.[0].number')
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --body "$body"
+          else
+            gh issue create --title "$title" --body "$body"
+          fi

@@ -26,11 +26,11 @@ jobs:
 
       - name: Detect self
         run: |
-          # darkfinity is tooling, not a Darkfini-math object, so detecting
+          # darkfiniyn is tooling, not a Darkfini-math object, so detecting
           # itself yields NONE and exit 1. That is the correct answer; assert
           # it rather than letting the step fail.
-          darkfinity detect . --json | tee /tmp/detect.json
+          darkfiniyn detect . --json | tee /tmp/detect.json
           python -c "import json,sys; d=json.load(open('/tmp/detect.json')); print('class:', d['class']); sys.exit(0 if d['class'] in ('NONE','PARTIAL','STRUCTURAL','STRATIFIED','VERIFIED') else 1)"
 
       - name: Detect the sibling darkfini-math repo (if present)
-        run: darkfinity gate . --json || true
+        run: darkfiniyn gate . --json || true
