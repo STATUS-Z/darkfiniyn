@@ -30,57 +30,34 @@ jobs:
           ref: main
           fetch-depth: 0
 
-      - name: Fetch Jacobian
-        run: |
-          git remote add jacobian https://github.com/morluto/jacobian.git
-          git fetch jacobian main
-
-      - name: Report vendor drift
-        id: report
-        run: |
-          echo "jacobian $(git rev-parse --short jacobian/main)"
-          if git log -1 --grep="git-subtree-split: $(git rev-parse jacobian/main)" --fixed-strings | grep -q .; then
-            echo "current=true" >> "$GITHUB_OUTPUT"
-          else
-            # Also treat an exact vendor tree match as current.
-            if [ "$(git rev-parse HEAD:vendor/jacobian)" = "$(git rev-parse jacobian/main^{tree})" ]; then
-              echo "current=true" >> "$GITHUB_OUTPUT"
-            else
-              echo "current=false" >> "$GITHUB_OUTPUT"
-            fi
-          fi
-
-      - name: Stop when already current
-        if: "${{ steps.report.outputs.current == 'true' }}"
-        run: echo "vendor/jacobian already matches jacobian/main"
-
-      - name: Dry run
-        if: "${{ steps.report.outputs.current != 'true' && inputs.dry_run }}"
-        run: echo "dry run: subtree pull skipped"
-
-      - name: Update vendored Jacobian
-        if: "${{ steps.report.outputs.current != 'true' && inputs.dry_run != true }}"
-        run: |
-          git config user.name "STATUS-Z"
-          git config user.email "192288626+STATUS-Z@users.noreply.github.com"
-          git subtree pull --prefix vendor/jacobian jacobian main --squash -m "Update vendored Jacobian to current main."
-
       - uses: actions/setup-python@v5
-        if: "${{ steps.report.outputs.current != 'true' && inputs.dry_run != true }}"
         with:
           python-version: "3.11"
 
-      - name: Install and test
-        if: "${{ steps.report.outputs.current != 'true' && inputs.dry_run != true }}"
+      - name: Sync vendored Jacobian
+        env:
+          DRY_RUN: ${{ inputs.dry_run }}
         run: |
+          set -euo pipefail
+          git remote add jacobian https://github.com/morluto/jacobian.git
+          git fetch jacobian main
+          echo "jacobian $(git rev-parse --short jacobian/main)"
+          if [ "$(git rev-parse HEAD:vendor/jacobian)" = "$(git rev-parse jacobian/main^{tree})" ]; then
+            echo "vendor/jacobian already matches jacobian/main"
+            exit 0
+          fi
+          if [ "${DRY_RUN}" = "true" ]; then
+            echo "dry run: subtree pull skipped"
+            exit 0
+          fi
+          git config user.name "STATUS-Z"
+          git config user.email "192288626+STATUS-Z@users.noreply.github.com"
+          git subtree pull --prefix vendor/jacobian jacobian main --squash -m "Update vendored Jacobian to current main."
           python -m pip install --upgrade pip
           pip install pytest pyyaml "mcp>=1.0"
           pip install -e .
           python -m pytest tests -q
-
-      - name: Push updated main
-        if: "${{ steps.report.outputs.current != 'true' && inputs.dry_run != true }}"
-        run: git push origin HEAD:main
+          git push origin HEAD:main
 
       - name: Open or update a conflict issue
         if: failure()
