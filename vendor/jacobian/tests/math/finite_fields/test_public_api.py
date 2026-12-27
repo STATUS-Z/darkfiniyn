@@ -7,6 +7,7 @@ import pytest
 from flint import nmod_mat
 from jsonschema import Draft202012Validator
 from pydantic import ValidationError
+from tests.math.public_api._exports import assert_public_exports
 
 from jacobian.catalog.models import OperationDomainValidationError
 from jacobian.math import finite_fields
@@ -359,7 +360,9 @@ def test_orbit_count_wire_schemas_match_the_json_decoder() -> None:
                 OrbitDistribution.model_validate_json(json.dumps(payload))
 
 
-def test_orbit_count_digit_bound_accepts_inclusive_power_of_two_boundary() -> None:
+def test_orbit_count_digit_bound_before_formatting(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     subspace, directions = _slice_a_values()
     distribution = orbit_distribution(direction_rank_ledger(subspace, directions))
     payload = distribution.model_dump()
@@ -369,24 +372,18 @@ def test_orbit_count_digit_bound_accepts_inclusive_power_of_two_boundary() -> No
     decoded = type(distribution).model_validate(payload)
     assert decoded.counts == ((1, boundary),)
 
-
-def test_orbit_count_digit_bound_rejects_just_over_boundary_before_formatting(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    subspace, directions = _slice_a_values()
-    distribution = orbit_distribution(direction_rank_ledger(subspace, directions))
-    payload = distribution.model_dump()
     payload["counts"] = ((1, 10**32_768),)
 
     def fail(_value: object) -> str:
-        raise AssertionError("oversized count was formatted")
+        pytest.fail("oversized count was formatted")
 
     monkeypatch.setattr(
         "jacobian.math.finite_fields.values.format_canonical_integer",
         fail,
     )
-    with pytest.raises(ValidationError):
+    with pytest.raises(ValidationError) as error:
         type(distribution).model_validate(payload)
+    assert error.value.errors()[0]["type"] == "finite_field.orbit_count_integer_digits"
 
 
 def _orbit_counts_at_aggregate_digit_boundary(
@@ -698,8 +695,7 @@ def test_permuting_a_declared_row_axis_preserves_restriction_ranks() -> None:
     assert fixed_transport.matrix == fixed_original.matrix
 
 
-def test_exact_public_api_symbols() -> None:
-    """Exact owner-local contract for the finite_fields public API."""
+def test_required_public_api_symbols() -> None:
     expected = (
         "AffinePoint",
         "AlgebraicMonomial",
@@ -772,12 +768,7 @@ def test_exact_public_api_symbols() -> None:
         "verify_quotient_reduction",
         "verify_syzygy_generators",
     )
-    # The module's declared __all__ is the source of truth: every
-    # advertised name must stay exported, but adding one is allowed.
-    assert set(expected) <= set(finite_fields.__all__)
-    assert len(finite_fields.__all__) == len(set(finite_fields.__all__))
-    assert all(not name.startswith("_") for name in finite_fields.__all__)
-    assert all(hasattr(finite_fields, name) for name in finite_fields.__all__)
+    assert_public_exports(finite_fields, expected)
 
 
 def test_orbit_verifier_propagates_operational_failure(

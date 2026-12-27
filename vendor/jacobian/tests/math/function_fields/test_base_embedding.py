@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import pytest
 from pydantic import ValidationError
+from tests.math.function_fields._examples import artin_schreier_field as _field
+from tests.math.function_fields._examples import binary_ratio as _rf
 
 from jacobian.catalog.models import (
     OperationDomainValidationError,
@@ -22,24 +24,6 @@ from jacobian.math.function_fields.operations import (
     function_field_base_embedding_apply,
     function_field_element_multiply,
 )
-
-
-def _rf(
-    numerator: tuple[int, ...], denominator: tuple[int, ...] = (1,)
-) -> PrimeFieldRationalFunction:
-    return PrimeFieldRationalFunction(
-        numerator=PrimeFieldPolynomial(characteristic=2, coefficients=numerator),
-        denominator=PrimeFieldPolynomial(characteristic=2, coefficients=denominator),
-    )
-
-
-def _field() -> FiniteFunctionField:
-    return FiniteFunctionField(
-        characteristic=2,
-        variable="x",
-        generator="y",
-        defining_polynomial=(_rf((0, 1)), _rf((1,)), _rf((1,))),
-    )
 
 
 def test_rational_base_inclusion_is_bound_to_exact_extension() -> None:
@@ -71,73 +55,39 @@ def test_base_inclusion_rejects_rational_target() -> None:
     )
 
 
-def test_base_embedding_value_rejects_different_rational_variable() -> None:
-    target = _field()
-    other_source = FiniteFunctionField(
+@pytest.mark.parametrize(
+    "variable,generator,degree_one",
+    [("t", "y", False), ("x", "q", False), ("x", "y", True)],
+)
+def test_base_embedding_requires_exact_rational_parent(
+    variable: str, generator: str, degree_one: bool
+) -> None:
+    embedding = function_field_base_embedding(_field()).embedding
+    source = FiniteFunctionField(
         characteristic=2,
-        variable="t",
-        generator="z",
-        defining_polynomial=(_rf((1,)),),
+        variable=variable,
+        generator=generator,
+        defining_polynomial=(_rf((1,)),) * (2 if degree_one else 1),
     )
-    y = PrimeFieldRationalFunction(
-        numerator=PrimeFieldPolynomial(characteristic=2, coefficients=(0, 1)),
-        denominator=PrimeFieldPolynomial(characteristic=2, coefficients=(1,)),
-    )
-    element = FiniteFunctionFieldElement(field=target, coordinates=(y, _rf((0,))))
-    with pytest.raises(ValidationError):
+    with pytest.raises(ValidationError) as error:
         FunctionFieldBaseEmbedding(
-            source=other_source, target=target, variable_image=element
+            source=source,
+            target=embedding.target,
+            variable_image=embedding.variable_image,
         )
+    assert error.value.errors()[0]["type"] == "function_field.base_embedding_parent"
 
 
 def test_base_embedding_value_rejects_wrong_variable_image() -> None:
     target = _field()
     embedding = function_field_base_embedding(target).embedding
-    y = PrimeFieldRationalFunction(
-        numerator=PrimeFieldPolynomial(characteristic=2, coefficients=(1,)),
-        denominator=PrimeFieldPolynomial(characteristic=2, coefficients=(1,)),
+    wrong_image = FiniteFunctionFieldElement(
+        field=target, coordinates=(_rf((0,)), _rf((1,)))
     )
-    wrong_image = FiniteFunctionFieldElement(field=target, coordinates=(_rf((0,)), y))
     with pytest.raises(ValidationError):
         FunctionFieldBaseEmbedding(
             source=embedding.source, target=target, variable_image=wrong_image
         )
-
-
-def test_base_embedding_value_rejects_linear_degree_one_source() -> None:
-    target = _field()
-    linear_source = FiniteFunctionField(
-        characteristic=2,
-        variable="x",
-        generator="z",
-        defining_polynomial=(_rf((1,)), _rf((1,))),
-    )
-    element = FiniteFunctionFieldElement(
-        field=target, coordinates=(_rf((0, 1)), _rf((0,)))
-    )
-    with pytest.raises(ValidationError) as error:
-        FunctionFieldBaseEmbedding(
-            source=linear_source, target=target, variable_image=element
-        )
-    assert error.value.errors()[0]["type"] == ("function_field.base_embedding_parent")
-
-
-def test_base_embedding_value_rejects_sentinel_source_with_other_generator() -> None:
-    target = _field()
-    other_sentinel_source = FiniteFunctionField(
-        characteristic=2,
-        variable="x",
-        generator="q",
-        defining_polynomial=(_rf((1,)),),
-    )
-    element = FiniteFunctionFieldElement(
-        field=target, coordinates=(_rf((0, 1)), _rf((0,)))
-    )
-    with pytest.raises(ValidationError) as error:
-        FunctionFieldBaseEmbedding(
-            source=other_sentinel_source, target=target, variable_image=element
-        )
-    assert error.value.errors()[0]["type"] == ("function_field.base_embedding_parent")
 
 
 def test_apply_rejects_malformed_native_embedding() -> None:
@@ -185,10 +135,7 @@ def test_apply_rejects_malformed_native_element() -> None:
 def test_apply_inclusion_preserves_rational_function_and_composes() -> None:
     target = _field()
     embedding = function_field_base_embedding(target).embedding
-    x_plus_one_over_x = PrimeFieldRationalFunction(
-        numerator=PrimeFieldPolynomial(characteristic=2, coefficients=(1, 1)),
-        denominator=PrimeFieldPolynomial(characteristic=2, coefficients=(0, 1)),
-    )
+    x_plus_one_over_x = _rf((1, 1), (0, 1))
     source_element = FiniteFunctionFieldElement(
         field=embedding.source, coordinates=(x_plus_one_over_x,)
     )
@@ -197,6 +144,7 @@ def test_apply_inclusion_preserves_rational_function_and_composes() -> None:
     assert result.image.coordinates == (x_plus_one_over_x, _rf((0,)))
     product = function_field_element_multiply(result.image, result.image)
     assert product.product.field == target
+    assert product.product.coordinates == (_rf((1, 0, 1), (0, 0, 1)), _rf((0,)))
 
 
 def test_apply_inclusion_rejects_an_element_from_another_source() -> None:

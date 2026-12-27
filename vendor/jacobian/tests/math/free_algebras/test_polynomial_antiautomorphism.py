@@ -6,6 +6,8 @@ from fractions import Fraction
 from itertools import product
 
 import pytest
+from tests.math.free_algebras._polynomials import coefficient_map as _coefficient_map
+from tests.math.free_algebras._polynomials import polynomial as _polynomial
 
 from jacobian._exact import CanonicalRational
 from jacobian.canonical import encode_strict_json
@@ -17,7 +19,6 @@ from jacobian.math.free_algebras import operations
 from jacobian.math.free_algebras._models import (
     FreeAlgebraPolynomial,
     FreeAlgebraTerm,
-    canonical_word_key,
 )
 from jacobian.math.free_algebras._tools import TOOLS
 from jacobian.math.free_algebras.operations import (
@@ -25,32 +26,6 @@ from jacobian.math.free_algebras.operations import (
     multiply,
     reverse_polynomial_antiautomorphism,
 )
-
-
-def _polynomial(
-    alphabet: tuple[str, ...],
-    coefficients: dict[tuple[str, ...], int | Fraction],
-) -> FreeAlgebraPolynomial:
-    terms = tuple(
-        FreeAlgebraTerm(
-            coefficient=CanonicalRational.from_fraction(Fraction(coefficient)),
-            word=word,
-        )
-        for word, coefficient in sorted(
-            coefficients.items(),
-            key=lambda item: canonical_word_key(alphabet, item[0]),
-            reverse=True,
-        )
-        if coefficient
-    )
-    return FreeAlgebraPolynomial(alphabet=alphabet, terms=terms)
-
-
-def _coefficient_map(value: FreeAlgebraPolynomial) -> dict[tuple[str, ...], Fraction]:
-    return {
-        term.word: Fraction(term.coefficient.num, term.coefficient.den)
-        for term in value.terms
-    }
 
 
 def _product_oracle(
@@ -77,7 +52,7 @@ def _reverse_oracle(
 
 def test_reverses_words_and_preserves_coefficients_alphabet_and_unit() -> None:
     source = _polynomial(
-        ("x", "y"),
+        ("y", "x"),
         {
             ("x", "y"): Fraction(2, 3),
             ("y", "x"): -5,
@@ -95,12 +70,11 @@ def test_reverses_words_and_preserves_coefficients_alphabet_and_unit() -> None:
         (): Fraction(9),
     }
     assert result.alphabet == source.alphabet
-    assert tuple(term.word for term in result.terms) == tuple(
-        sorted(
-            (term.word for term in result.terms),
-            key=lambda word: canonical_word_key(result.alphabet, word),
-            reverse=True,
-        )
+    assert tuple(term.word for term in result.terms) == (
+        ("x", "y"),
+        ("y", "x"),
+        ("x",),
+        (),
     )
 
 
@@ -257,8 +231,10 @@ def test_full_alphabet_long_monomial_admitted_and_malformed_labels_rejected() ->
 
 def test_dense_canonical_multiplication_output_is_reversible() -> None:
     alphabet = ("a", "b")
-    words = {tuple("".join(bits)) for bits in product("ab", repeat=6)}
-    source = _polynomial(alphabet, dict.fromkeys(words, 1))
+    words = product(alphabet, repeat=6)
+    source = _polynomial(
+        alphabet, {word: 1 if word[0] == "a" else -1 for word in words}
+    )
     product_value = multiply(source, source).product
 
     result = reverse_polynomial_antiautomorphism(product_value)
